@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { findBlockAtProcessedOffset, findBlockForAstPosition, identifyDocumentBlocks } from './document-blocks';
+import { verifyReplacementIntegrity } from './document-edit';
 import { createDocumentSession } from './document-session';
 
 const IDENTICAL_EQUATIONS = [
@@ -35,9 +36,18 @@ describe('document-blocks integridad', () => {
     session.select(equations[1].id);
     session.openEdit();
     session.updateDraft('$$\na^2+b^2=c^2+1\n$$');
+    const before = session.getState().pending!.snapshotMarkdown;
+    const equationBlock = equations[1];
     session.apply();
 
     const markdown = session.getState().markdown;
+    verifyReplacementIntegrity(
+      before,
+      markdown,
+      equationBlock.start,
+      equationBlock.end,
+      '$$\na^2+b^2=c^2+1\n$$'
+    );
     const first = markdown.indexOf('a^2+b^2=c^2');
     const second = markdown.indexOf('a^2+b^2=c^2+1');
     assert.equal(first !== -1, true);
@@ -116,6 +126,39 @@ describe('document-blocks integridad', () => {
     session.replaceBlock(paragraph!.id, 'Párrafo editado.');
     assert.equal(session.getState().markdown.includes('{{eq:energia|E}}'), true);
     assert.equal(session.getState().markdown.includes('{{def:campo|esta}}'), true);
+    const definition = session.getState().model.blocks.find((block) => block.id === 'definition:campo');
+    assert.ok(definition);
+    assert.equal(
+      session.getState().markdown.slice(definition!.start, definition!.end),
+      definition!.source
+    );
+  });
+
+  it('no modifica el contenedor al editar una ecuación interna', () => {
+    const markdown = [
+      ':::theorem{#thm:t}',
+      '$$',
+      'a',
+      '$$',
+      ':::',
+    ].join('\n');
+    const session = createDocumentSession(markdown);
+    const theorem = session.getState().model.blocks.find((block) => block.id === 'theorem:t');
+    const equation = session.getState().model.blocks.find((block) => block.type === 'equation' && block.display);
+    assert.ok(theorem && equation);
+    const before = session.getState().markdown;
+    session.replaceBlock(equation!.id, '$$\nb\n$$');
+    const theoremAfter = session.getState().model.blocks.find((block) => block.id === 'theorem:t');
+    assert.ok(theoremAfter);
+    verifyReplacementIntegrity(
+      before,
+      session.getState().markdown,
+      equation!.start,
+      equation!.end,
+      '$$\nb\n$$'
+    );
+    assert.equal(session.getState().markdown.slice(theoremAfter.start, theoremAfter.end), theoremAfter.source);
+    assert.equal(theoremAfter.source.includes(':::theorem{#thm:t}'), true);
   });
 
   it('conserva posiciones con caracteres especiales', () => {

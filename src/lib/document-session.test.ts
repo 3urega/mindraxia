@@ -35,6 +35,29 @@ describe('document-session', () => {
     assert.equal(session.getState().lifecycle, 'cancelled');
   });
 
+  it('no conserva un id de ancla que ya no existe tras editar', () => {
+    const markdown = '$${#eq:uno}\na+b\n$$';
+    const session = createDocumentSession(markdown);
+    const block = session.getState().model.blocks.find((block) => block.id === 'equation:uno');
+    assert.ok(block);
+    session.select(block!.id);
+    session.replaceBlock(block!.id, '$$\nc+d\n$$');
+    const state = session.getState();
+    assert.notEqual(state.selectedId, 'equation:uno');
+    assert.equal(state.selectedId === null || state.selectedId?.startsWith('equation:'), true);
+  });
+
+  it('una llave suelta en prosa no invalida el documento completo', () => {
+    const session = createDocumentSession('Texto con { suelto.');
+    assert.equal(session.getState().documentValidity, 'valid');
+    const paragraph = session.getState().model.blocks.find((block) => block.type === 'paragraph');
+    session.select(paragraph!.id);
+    session.openEdit();
+    session.updateDraft('Texto con { suelto y más.');
+    assert.equal(session.getState().documentValidity, 'valid');
+    assert.equal(session.getState().previewStatus, 'incomplete');
+  });
+
   it('no cambia de selección mientras hay cambios pendientes', () => {
     const session = createDocumentSession('Uno\n\nDos');
     const paragraphs = session.getState().model.blocks.filter((block) => block.type === 'paragraph');

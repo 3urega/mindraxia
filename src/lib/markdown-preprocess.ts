@@ -13,6 +13,7 @@ import { preprocessSectionsMapped } from './section-anchors';
 import {
   applyStepToSourceMap,
   createIdentitySourceMap,
+  middleExactParts,
   replaceAllMapped,
   type MappedReplacement,
   type SourceMap,
@@ -63,11 +64,15 @@ export function preprocessMarkdownWithMap(content: string): PreprocessResult {
 
   map = applyMappedStep(
     map,
-    replaceAllMapped(map.processed, HIGHLIGHT_YELLOW_REGEX, (match) => `{{HIGHLIGHT_YELLOW_START}}${match[1]}{{HIGHLIGHT_YELLOW_END}}`)
+    replaceAllMapped(map.processed, HIGHLIGHT_YELLOW_REGEX, (match) =>
+      middleExactParts(match, 1, '{{HIGHLIGHT_YELLOW_START}}', '{{HIGHLIGHT_YELLOW_END}}')
+    )
   );
   map = applyMappedStep(
     map,
-    replaceAllMapped(map.processed, HIGHLIGHT_PINK_REGEX, (match) => `{{HIGHLIGHT_PINK_START}}${match[1]}{{HIGHLIGHT_PINK_END}}`)
+    replaceAllMapped(map.processed, HIGHLIGHT_PINK_REGEX, (match) =>
+      middleExactParts(match, 1, '{{HIGHLIGHT_PINK_START}}', '{{HIGHLIGHT_PINK_END}}')
+    )
   );
 
   return {

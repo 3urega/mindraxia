@@ -98,9 +98,8 @@ B02 no se cierra mientras B02-07 no esté validado.
 
 ## B02-07 — Hardening de correspondencia e identidad
 
-**Estado:** Proposed  
-**Dependencias:** B02-01 a B02-06 en revisión  
-**No implementar hasta aprobación de esta descomposición.**
+**Estado:** Implementado — pendiente de revisión y cierre conjunto con B02  
+**Dependencias:** B02-01 a B02-06
 
 ### Objetivo
 
@@ -113,15 +112,17 @@ Garantizar que el mapa de posiciones, la segmentación y la sesión de edición 
 - `documentValidityOf` clasifica el Markdown entero con reglas de llaves y delimitadores, así que un `{` en prosa puede marcar el documento como incompleto.
 - `document-blocks.ts` combina parsers existentes con regex propias de `$$`, `$...$`, fences y títulos. Esa frontera no está documentada.
 
-### Orden de trabajo
+### Orden de trabajo (ejecutado)
 
-1. Correspondencia posicional e identidad.
-2. Pruebas de integración.
-3. Límites del segmentador y validez contextual.
+1. B02-07-01 Correspondencia  
+2. B02-07-02 Identidad  
+3. B02-07-03 Pruebas  
+4. B02-07-04 Segmentador (documentación)  
+5. B02-07-05 Validez contextual  
 
 ### B02-07-01 — Correspondencia exacta, de bloque y sintética
 
-- **Estado:** Proposed
+- **Estado:** Done (pendiente validación)
 - **Objetivo:** que el mapa distinga el tipo de correspondencia y no presente como exacta una posición que solo es de bloque.
 - **Archivos previstos:** `src/lib/source-map.ts`, `src/lib/markdown-preprocess.ts`; el texto preprocesado no cambia.
 - **Dependencias:** B02-03.
@@ -129,32 +130,32 @@ Garantizar que el mapa de posiciones, la segmentación y la sesión de edición 
   - `exact`: el carácter procesado tiene un origen inequívoco en el Markdown original. Ejemplo: `a+b` conservado dentro del fence.
   - `block`: el fragmento procesado representa un bloque original completo, sin posiciones interiores recuperables. Ejemplo: un tramo reescrito cuyo interior ya no es alineable carácter a carácter.
   - `synthetic`: contenido generado por el preprocesador que no existe en el original. Ejemplo: `` ```math-anchor:uno `` o `{{HIGHLIGHT_YELLOW_START}}`.
-- **Aceptación:** la API de mapeo devuelve el tipo de correspondencia. Un offset sintético no se presenta como offset original exacto. Si el interior se conservó, se recupera su posición original. Si el interior fue reescrito o `trim()` impide un origen único, se declara correspondencia de bloque.
+- **Aceptación:** la API devuelve `exact` \| `block` \| `synthetic` (`mapProcessedOffsetToMeta`). Un offset sintético no se presenta como exacto. Si el interior se conservó, se recupera su posición original. Si `trim()` eliminó caracteres, **no** se inventa correspondencia para esos caracteres. Tras reescritura opaca, `block`.
 - **Pruebas:** ecuación anclada con `a+b` interior; sección `[[section:Nombre]]` cuyo título se conserva; resaltado `==texto==`; transformación que combine original conservado, inserción y sustitución.
 - **Riesgos:** inventar una correspondencia carácter a carácter donde el preprocesador alteró el contenido (`trim()`, normalización de ids).
 
 ### B02-07-02 — Identidad de sesión sin ids obsoletos
 
-- **Estado:** Proposed
+- **Estado:** Done (pendiente validación)
 - **Objetivo:** tras editar, la selección apunta al bloque resultante o a `null`. Nunca a un id inexistente.
 - **Archivos previstos:** `src/lib/document-session.ts`, `src/lib/document-blocks.ts`.
 - **Dependencias:** B02-05, B02-07-01 no es bloqueante, pero conviene cerrarlo antes.
-- **Aceptación:** si desaparece el ancla, la sesión intenta reconocer el bloque resultante por tipo, rango editado y contexto. Si no hay confianza suficiente, `selectedId` queda `null`. `replaceBlock` y `apply` usan la misma regla. Los bloques sin ancla siguen siendo editables.
+- **Aceptación:** la identidad **no** depende solo del `source`. Se usan ancla (si única), tipo, `parentId`, rango editado y solapamiento. Dos bloques con el mismo contenido no se desambiguán por texto. Si persiste la ambigüedad, `selectedId = null`. `resolveSelectionAfterEdit` unifica `replaceBlock` y `apply`. Nunca conservar un id inexistente.
 - **Pruebas:** quitar `$${#eq:uno}` y dejar `$$...$$`; comprobar que la selección no conserva `equation:uno`.
 - **Riesgos:** reasignar la selección a otro bloque parecido.
 
 ### B02-07-03 — Pruebas de integración del hardening
 
-- **Estado:** Proposed
+- **Estado:** Done (pendiente validación)
 - **Objetivo:** cubrir los casos límite que las 18 pruebas actuales no ejercitan.
 - **Archivos previstos:** `src/lib/*.test.ts`.
 - **Dependencias:** B02-07-01, B02-07-02.
-- **Aceptación:** pasan pruebas de edición anidada, pérdida de ancla, correspondencia interior, UTF-16 con emoji, ediciones consecutivas con anclas y bloques anidados, y transformación mixta.
+- **Aceptación:** además de los casos anteriores, cada edición verifica integridad del string (`verifyReplacementIntegrity`: anterior, sustituido y posterior intactos; contenedor no alterado al editar hijo).
 - **Riesgos:** dar por cerrado B02 solo porque aumente el número de pruebas.
 
 ### B02-07-04 — Límites del segmentador respecto a remark
 
-- **Estado:** Proposed
+- **Estado:** Done (documentación en `editor-architecture.md`; sin reescritura del parser)
 - **Objetivo:** documentar qué reconoce `document-blocks.ts`, qué delega a los parsers existentes y qué ocurre si remark interpreta otra cosa.
 - **Archivos previstos:** `docs/editor-architecture.md`. Sin reescribir ahora la segmentación sobre el AST.
 - **Dependencias:** B02-02.
@@ -163,11 +164,11 @@ Garantizar que el mapa de posiciones, la segmentación y la sesión de edición 
 
 ### B02-07-05 — Validez contextual del contenido incompleto
 
-- **Estado:** Proposed
+- **Estado:** Done (pendiente validación)
 - **Objetivo:** evaluar incompletitud según el fragmento en edición, no sobre el documento entero.
 - **Archivos previstos:** `src/lib/document-session.ts`.
 - **Dependencias:** B02-06.
-- **Aceptación:** un `{` en prosa no marca el documento como incompleto. `\frac{a}{` en una fórmula en edición sí marca la preview como incompleta, sin perder el código ni bloquear la escritura.
+- **Aceptación:** `documentValidity` describe el documento (hoy `valid` salvo reglas estructurales futuras). `previewStatus` / `classifyDraft` solo sobre el borrador en edición. Coexisten validez global y estado temporal del fragmento.
 - **Pruebas:** documento con `{` en un párrafo; edición de fórmula incompleta.
 - **Riesgos:** seguir usando `classifyDraft` sobre `Post.content` completo.
 
@@ -177,4 +178,6 @@ Ninguna selección apunta a un bloque inexistente. Ningún rango se presenta com
 
 ## Estado
 
-In Review. B02-07 propuesto y descompuesto. Pendiente de aprobación. No implementar todavía. No avanzar a B03.
+**B02:** In Review.  
+**B02-07:** Implementado (`pnpm test`: 23/23). Pendiente de revisión de evidencias para cerrar B02.  
+**B03:** Not started.

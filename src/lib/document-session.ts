@@ -7,7 +7,7 @@ import katex from 'katex';
 import {
   findBlockById,
   identifyDocumentBlocks,
-  rematchBlockIdentity,
+  resolveSelectionAfterEdit,
   type DocumentModel,
 } from './document-blocks';
 import { applyOriginalReplacements, replaceOriginalRange } from './document-edit';
@@ -85,9 +85,9 @@ export function previewLatex(draft: string): PreviewStatus {
   }
 }
 
-function documentValidityOf(markdown: string): DocumentValidity {
-  const classified = classifyDraft(markdown);
-  return classified.validity === 'incomplete' ? 'incomplete' : 'valid';
+/** Validez del documento completo (no confundir con el borrador temporal en edición). */
+function documentValidityOf(_markdown: string): DocumentValidity {
+  return 'valid';
 }
 
 function rebuild(markdown: string, selectedId: string | null, pending: PendingEdit | null, lifecycle: EditLifecycle, previewStatus: PreviewStatus): DocumentSessionState {
@@ -170,11 +170,14 @@ export function createDocumentSession(initialMarkdown: string): DocumentSession 
       const markdown = replaceOriginalRange(state.markdown, block.start, block.end, state.pending.draft);
       const previous = block;
       const nextModel = identifyDocumentBlocks(markdown);
-      const rematched = rematchBlockIdentity(previous, nextModel.blocks);
+      const selectedId = resolveSelectionAfterEdit(previous, nextModel.blocks, {
+        editStart: block.start,
+        editEndBefore: block.end,
+      });
       state = {
         markdown,
         model: nextModel,
-        selectedId: rematched?.id ?? null,
+        selectedId,
         pending: null,
         lifecycle: 'applied',
         previewStatus: 'idle',
@@ -194,11 +197,14 @@ export function createDocumentSession(initialMarkdown: string): DocumentSession 
       if (!block) return state;
       const markdown = replaceOriginalRange(state.markdown, block.start, block.end, nextSource);
       const nextModel = identifyDocumentBlocks(markdown);
-      const rematched = rematchBlockIdentity(block, nextModel.blocks);
+      const selectedId = resolveSelectionAfterEdit(block, nextModel.blocks, {
+        editStart: block.start,
+        editEndBefore: block.end,
+      });
       state = {
         markdown,
         model: nextModel,
-        selectedId: rematched?.id ?? blockId,
+        selectedId,
         pending: null,
         lifecycle: 'applied',
         previewStatus: 'idle',

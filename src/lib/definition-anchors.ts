@@ -2,7 +2,7 @@
  * Utilidades para parsear anclas y referencias de definiciones en markdown
  */
 
-import { replaceAllMapped } from './source-map';
+import { fenceBodyParts, replaceAllMapped } from './source-map';
 
 export interface DefinitionAnchor {
   anchorId: string;
@@ -105,18 +105,17 @@ export function extractDefinitionReferences(content: string): DefinitionReferenc
 const DEFINITION_ANCHOR_WITH_DESC_REGEX = /:::definition\{#def:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?):::/g;
 const DEFINITION_ANCHOR_REGEX = /:::definition\{#def:([^}|]+)\}([\s\S]*?):::/g;
 
-function renderDefinitionAnchor(anchorId: string, content: string): string {
-  const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-  return `\`\`\`definition-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
+function renderDefinitionAnchor(match: RegExpExecArray) {
+  const normalizedAnchorId = match[1].trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  const body = (match[2] ?? '').trim();
+  const prefix = `\`\`\`definition-anchor:${normalizedAnchorId}\n`;
+  const suffix = `\n\`\`\``;
+  return { text: prefix + body + suffix, parts: fenceBodyParts(match, 2, prefix, body, suffix) };
 }
 
 export function preprocessDefinitionAnchorsMapped(content: string) {
-  const withDesc = replaceAllMapped(content, DEFINITION_ANCHOR_WITH_DESC_REGEX, (match) =>
-    renderDefinitionAnchor(match[1], match[2])
-  );
-  const withoutDesc = replaceAllMapped(withDesc.text, DEFINITION_ANCHOR_REGEX, (match) =>
-    renderDefinitionAnchor(match[1], match[2])
-  );
+  const withDesc = replaceAllMapped(content, DEFINITION_ANCHOR_WITH_DESC_REGEX, renderDefinitionAnchor);
+  const withoutDesc = replaceAllMapped(withDesc.text, DEFINITION_ANCHOR_REGEX, renderDefinitionAnchor);
   return { first: withDesc, second: withoutDesc, text: withoutDesc.text };
 }
 

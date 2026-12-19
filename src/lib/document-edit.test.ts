@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { applyOriginalReplacements, replaceOriginalRange } from './document-edit';
+import {
+  applyOriginalReplacements,
+  replaceOriginalRange,
+  verifyReplacementIntegrity,
+} from './document-edit';
 
 describe('document-edit', () => {
   it('sustituye solo el intervalo original', () => {
     const content = 'aaaBBBBccc';
-    assert.equal(replaceOriginalRange(content, 3, 7, 'XX'), 'aaaXXccc');
+    const next = replaceOriginalRange(content, 3, 7, 'XX');
+    assert.equal(next, 'aaaXXccc');
+    verifyReplacementIntegrity(content, next, 3, 7, 'XX');
   });
 
   it('aplica varias sustituciones sin desplazar mal los índices', () => {

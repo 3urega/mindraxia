@@ -430,20 +430,56 @@ export function findBlockForAstPosition(
   return findBlockAtOriginalOffset(model, original.start);
 }
 
+export interface BlockRematchContext {
+  editStart: number;
+  editEndBefore: number;
+}
+
 export function rematchBlockIdentity(
   previous: DocumentBlock,
-  nextBlocks: DocumentBlock[]
+  nextBlocks: DocumentBlock[],
+  context?: BlockRematchContext
 ): DocumentBlock | undefined {
+  const sameParent = (block: DocumentBlock) => block.parentId === previous.parentId;
+
   if (previous.anchorId) {
-    return nextBlocks.find((block) => block.type === previous.type && block.anchorId === previous.anchorId);
+    const byAnchor = nextBlocks.filter(
+      (block) => block.type === previous.type && block.anchorId === previous.anchorId
+    );
+    if (byAnchor.length === 1) return byAnchor[0];
+    if (byAnchor.length > 1) return undefined;
   }
 
-  const sameIdentity = nextBlocks.find((block) => block.id === previous.id);
-  if (sameIdentity) return sameIdentity;
+  const byId = nextBlocks.find((block) => block.id === previous.id && block.type === previous.type);
+  if (byId && (!previous.anchorId || byId.anchorId === previous.anchorId)) {
+    return byId;
+  }
 
-  return nextBlocks.find((block) =>
-    block.type === previous.type &&
-    block.source === previous.source &&
-    block.parentId === previous.parentId
-  );
+  if (context) {
+    const atEditStart = nextBlocks.filter(
+      (block) =>
+        block.type === previous.type &&
+        sameParent(block) &&
+        block.start === context.editStart
+    );
+    if (atEditStart.length === 1) return atEditStart[0];
+
+    const overlapping = nextBlocks.filter(
+      (block) =>
+        block.type === previous.type &&
+        sameParent(block) &&
+        rangesOverlap(block.start, block.end, context.editStart, context.editEndBefore)
+    );
+    if (overlapping.length === 1) return overlapping[0];
+  }
+
+  return undefined;
+}
+
+export function resolveSelectionAfterEdit(
+  previous: DocumentBlock,
+  nextBlocks: DocumentBlock[],
+  context?: BlockRematchContext
+): string | null {
+  return rematchBlockIdentity(previous, nextBlocks, context)?.id ?? null;
 }

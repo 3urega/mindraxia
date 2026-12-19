@@ -54,11 +54,39 @@ Este mapa no sirve solo para sustituir texto. Es la correspondencia entre el con
 5. **Modificado:** extractores (añaden rangos), preprocess (mapa), renderer (pipeline compartido).
 6. **Nuevo:** mapa de posiciones, modelo de bloques, sesión documental.
 7. **Compatibilidad:** formatos de anclas intactos; posts existentes se parsean igual.
-8. **Validación:** `pnpm test` (18 pruebas de integridad).
+8. **Validación:** `pnpm test` (23 pruebas de integridad, incluido B02-07).
+
+## Correspondencia en el mapa (`source-map.ts`)
+
+Cada tramo del texto preprocesado lleva un `CorrespondenceKind`:
+
+| Tipo | Significado | Ejemplo |
+|------|-------------|---------|
+| `exact` | Offset procesado → carácter único en el original | `a+b` dentro de un fence `math-anchor` |
+| `block` | Sin posición interior fiable; todo el tramo cae en un rango original | Replacements sin partes detalladas |
+| `synthetic` | Generado en preprocess; no hay origen carácter a carácter | `` ```math-anchor:id ``, wrappers de resaltado |
+
+`mapProcessedOffsetToMeta` expone el tipo. Los offsets sintéticos **no** se devuelven como exactos. Los espacios eliminados por `trim()` en fences no reciben correspondencia exacta (solo el cuerpo recortado).
+
+## Segmentador vs remark (`document-blocks.ts`)
+
+El modelo de bloques **no** usa el AST de remark. Fuentes:
+
+| Estructura | Detección | Notas |
+|------------|-----------|--------|
+| Definición / teorema / prueba / ecuación / imagen anclada | `extract*` en `*-anchors.ts` | Misma regex que sync y renderer |
+| Sección `[[section:]]` | `extractSections` | Preprocess la convierte en `##` |
+| Expandible | `extractExpandableSections` | |
+| Referencias `{{eq:…}}` etc. | `extract*References` | Tipo `reference` |
+| Bloque código / Plotly / GeoGebra | `FENCE_REGEX` sobre original | Etiqueta `code`, `chart`, `geogebra` |
+| Display `$$…$$` e inline `$…$` | Regex propias en `document-blocks.ts` | Pueden diferir de remark en casos límite |
+| Títulos `#` | `HEADING_REGEX` | Tras preprocess de secciones |
+| Párrafos | Heurística por líneas no reclamadas | No es un parser markdown completo |
+
+**Regla ante divergencia:** el Markdown original y el pipeline de `MarkdownRenderer` prevalecen. El segmentador sirve para editar por rangos en el original; no define un dialecto nuevo. Una reescritura del segmentador sobre el AST queda fuera de B02-07.
 
 ## Limitaciones actuales
 
 - La UI visual de selección y edición contextual pertenece a B03/B04.
-- El mapa actual trata un tramo transformado como opaco: recupera el bloque, no el interior conservado. B02-07 debe distinguir correspondencia exacta, de bloque y sintética.
-- `replaceBlock` puede conservar un `selectedId` que ya no existe. B02-07 debe impedirlo.
+- Párrafos y delimitadores `$`/`$$` en el segmentador pueden no coincidir con remark en casos raros (véase tabla anterior).
 - CodeMirror sigue fuera de este bloque.

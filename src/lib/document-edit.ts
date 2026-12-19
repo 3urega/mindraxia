@@ -58,3 +58,22 @@ export function applyOriginalReplacements(
     content
   );
 }
+
+/** Comprueba que una sustitución no altera el resto del documento. */
+export function verifyReplacementIntegrity(
+  before: string,
+  after: string,
+  start: number,
+  endBefore: number,
+  replacement: string
+): void {
+  if (after.slice(0, start) !== before.slice(0, start)) {
+    throw new DocumentEditError('El contenido anterior al rango editado ha cambiado.');
+  }
+  if (after.slice(start, start + replacement.length) !== replacement) {
+    throw new DocumentEditError('El fragmento sustituido no coincide con lo esperado.');
+  }
+  if (after.slice(start + replacement.length) !== before.slice(endBefore)) {
+    throw new DocumentEditError('El contenido posterior al rango editado ha cambiado.');
+  }
+}

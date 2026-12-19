@@ -2,7 +2,7 @@
  * Utilidades para parsear secciones y subsecciones en markdown
  */
 
-import { replaceAllMapped } from './source-map';
+import { middleExactParts, replaceAllMapped } from './source-map';
 
 export interface Section {
   id: string;
@@ -93,8 +93,12 @@ const SECTION_REGEX = /\[\[section:([^\]]+)\]\]/g;
 const SUBSECTION_REGEX = /\[\[subsection:([^\]]+)\]\]/g;
 
 export function preprocessSectionsMapped(content: string) {
-  const sections = replaceAllMapped(content, SECTION_REGEX, (match) => `## ${match[1]}`);
-  const subsections = replaceAllMapped(sections.text, SUBSECTION_REGEX, (match) => `### ${match[1]}`);
+  const sections = replaceAllMapped(content, SECTION_REGEX, (match) =>
+    middleExactParts(match, 1, '## ', '')
+  );
+  const subsections = replaceAllMapped(sections.text, SUBSECTION_REGEX, (match) =>
+    middleExactParts(match, 1, '### ', '')
+  );
   return { first: sections, second: subsections, text: subsections.text };
 }
 

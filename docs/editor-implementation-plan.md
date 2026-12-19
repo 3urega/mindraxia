@@ -711,6 +711,6 @@ El plan principal debe mantenerse actualizado.
 
 **B01 — Auditoría:** Done. Conclusiones aprobadas y evidencias en [`docs/editor-audit.md`](editor-audit.md).
 
-**B02 — Fundamentos:** In Review. Infraestructura implementada. B02-07 (hardening de correspondencia e identidad) está propuesto y descompuesto; no se implementa sin aprobación. Detalle en [`docs/editor-issues/B02-foundations.md`](editor-issues/B02-foundations.md) y [`docs/editor-architecture.md`](editor-architecture.md).
+**B02 — Fundamentos:** In Review. B02-07 implementado (correspondencia tipada, identidad de sesión, pruebas de integridad, documentación del segmentador, validez contextual). Pendiente validación para cerrar B02. Detalle en [`docs/editor-issues/B02-foundations.md`](editor-issues/B02-foundations.md) y [`docs/editor-architecture.md`](editor-architecture.md).
 
 No se avanza a B03 hasta validar B02.

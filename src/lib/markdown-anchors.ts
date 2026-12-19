@@ -2,7 +2,7 @@
  * Utilidades para parsear anclas y referencias de ecuaciones en markdown
  */
 
-import { replaceAllMapped } from './source-map';
+import { fenceBodyParts, replaceAllMapped } from './source-map';
 
 export interface EquationAnchor {
   anchorId: string;
@@ -112,18 +112,17 @@ export function extractReferences(content: string): EquationReference[] {
 const EQUATION_ANCHOR_WITH_DESC_REGEX = /\$\$\{#eq:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?)\$\$/g;
 const EQUATION_ANCHOR_REGEX = /\$\$\{#eq:([^}|]+)\}([\s\S]*?)\$\$/g;
 
-function renderEquationAnchor(rawAnchorId: string, equation: string): string {
-  const anchorId = normalizeAnchorId(rawAnchorId);
-  return `\`\`\`math-anchor:${anchorId}\n${equation.trim()}\n\`\`\``;
+function renderEquationAnchor(match: RegExpExecArray) {
+  const anchorId = normalizeAnchorId(match[1]);
+  const body = (match[2] ?? '').trim();
+  const prefix = `\`\`\`math-anchor:${anchorId}\n`;
+  const suffix = `\n\`\`\``;
+  return { text: prefix + body + suffix, parts: fenceBodyParts(match, 2, prefix, body, suffix) };
 }
 
 export function preprocessAnchorsMapped(content: string) {
-  const withDesc = replaceAllMapped(content, EQUATION_ANCHOR_WITH_DESC_REGEX, (match) =>
-    renderEquationAnchor(match[1], match[2])
-  );
-  const withoutDesc = replaceAllMapped(withDesc.text, EQUATION_ANCHOR_REGEX, (match) =>
-    renderEquationAnchor(match[1], match[2])
-  );
+  const withDesc = replaceAllMapped(content, EQUATION_ANCHOR_WITH_DESC_REGEX, renderEquationAnchor);
+  const withoutDesc = replaceAllMapped(withDesc.text, EQUATION_ANCHOR_REGEX, renderEquationAnchor);
   return { first: withDesc, second: withoutDesc, text: withoutDesc.text };
 }
 
