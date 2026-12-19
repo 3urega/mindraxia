@@ -292,7 +292,13 @@ export default function EditPostPage() {
           <h1 className="text-4xl font-bold text-text-primary">Editar Post</h1>
           <p className="mt-2 text-text-secondary">Modifica tu artículo</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          <a
+            href={`/admin/posts/${postId}/visual`}
+            className="px-4 py-2 rounded-lg border transition-colors hover:bg-star-cyan/10 text-star-cyan border-star-cyan/50 hover:border-star-cyan"
+          >
+            Editor visual
+          </a>
           {!post?.parentPostId && (
             <button
               onClick={() => router.push(`/admin/posts/new?parentPostId=${postId}`)}

@@ -314,3 +314,16 @@ select option:hover {
   margin-left: 0 !important;
   padding-left: 0 !important;
 }
+
+.editor-document-canvas [data-mindraxia-block-id] {
+  cursor: pointer;
+  border-radius: 0.35rem;
+  transition: box-shadow 0.15s ease, outline 0.15s ease;
+}
+
+.mindraxia-block-selected,
+.editor-document-canvas .mindraxia-block-selected {
+  outline: 2px solid var(--star-cyan);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.12);
+}

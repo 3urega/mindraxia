@@ -5,18 +5,35 @@ import MarkdownRenderer from './MarkdownRenderer';
 import ExpandableSectionsControl from './ExpandableSectionsControl';
 import PostTableOfContents from './PostTableOfContents';
 import { Section } from '@/lib/section-anchors';
+import type { DocumentModel } from '@/lib/document-blocks';
+import type { EditorAnchorBlockIds } from '@/lib/editor-selection';
 
 interface MarkdownRendererWithExpandablesProps {
   content: string;
   currentSlug?: string;
+  editorMode?: boolean;
+  documentModel?: DocumentModel;
+  editorAnchorBlockIds?: EditorAnchorBlockIds;
+  selectedBlockId?: string | null;
+  onSectionsChangeExternal?: (sections: Section[]) => void;
 }
 
 export default function MarkdownRendererWithExpandables({
   content,
   currentSlug,
+  editorMode = false,
+  documentModel,
+  editorAnchorBlockIds,
+  selectedBlockId = null,
+  onSectionsChangeExternal,
 }: MarkdownRendererWithExpandablesProps) {
   const [expandableSectionIds, setExpandableSectionIds] = useState<string[]>([]);
   const [sections, setSections] = useState<Section[]>([]);
+
+  const handleSectionsChange = (next: Section[]) => {
+    setSections(next);
+    onSectionsChangeExternal?.(next);
+  };
 
   return (
     <>
@@ -25,9 +42,13 @@ export default function MarkdownRendererWithExpandables({
         content={content}
         currentSlug={currentSlug}
         onExpandableSectionsChange={setExpandableSectionIds}
-        onSectionsChange={setSections}
+        onSectionsChange={handleSectionsChange}
+        editorMode={editorMode}
+        documentModel={documentModel}
+        editorAnchorBlockIds={editorAnchorBlockIds}
+        selectedBlockId={selectedBlockId}
       />
-      <PostTableOfContents sections={sections} currentSlug={currentSlug} />
+      {!editorMode && <PostTableOfContents sections={sections} currentSlug={currentSlug} />}
     </>
   );
 }

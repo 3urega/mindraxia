@@ -1,0 +1,105 @@
+'use client';
+
+import { useState } from 'react';
+import EditorStructureNav from './EditorStructureNav';
+import type { Section } from '@/lib/section-anchors';
+import type { DocumentBlock } from '@/lib/document-blocks';
+
+type PanelTab = 'structure' | 'tools' | 'references' | 'entities' | 'related';
+
+const TABS: Array<{ id: PanelTab; label: string }> = [
+  { id: 'structure', label: 'Estructura' },
+  { id: 'tools', label: 'Herramientas' },
+  { id: 'references', label: 'Referencias' },
+  { id: 'entities', label: 'Entidades' },
+  { id: 'related', label: 'Relacionados' },
+];
+
+interface EditorSidePanelProps {
+  sections: Section[];
+  blocks: DocumentBlock[];
+  selectedId: string | null;
+  onSelectBlock: (blockId: string) => void;
+  open: boolean;
+  onClose?: () => void;
+}
+
+export default function EditorSidePanel({
+  sections,
+  blocks,
+  selectedId,
+  onSelectBlock,
+  open,
+  onClose,
+}: EditorSidePanelProps) {
+  const [tab, setTab] = useState<PanelTab>('structure');
+
+  if (!open) return null;
+
+  return (
+  <aside
+      className="flex h-full w-full flex-col border-l lg:w-80 xl:w-96"
+      style={{
+        borderColor: 'var(--border-glow)',
+        backgroundColor: 'rgba(18, 18, 32, 0.98)',
+      }}
+    >
+      <div className="flex items-center justify-between border-b px-3 py-2" style={{ borderColor: 'var(--border-glow)' }}>
+        <div className="flex flex-wrap gap-1">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`rounded px-2 py-1 text-xs transition-colors ${
+                tab === item.id
+                  ? 'bg-star-cyan/15 text-star-cyan'
+                  : 'text-text-muted hover:text-text-secondary'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-text-muted hover:text-text-primary lg:hidden"
+            aria-label="Cerrar panel"
+          >
+            ✕
+          </button>
+        )}
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4">
+        {tab === 'structure' && (
+          <EditorStructureNav
+            sections={sections}
+            blocks={blocks}
+            selectedId={selectedId}
+            onSelectBlock={onSelectBlock}
+          />
+        )}
+        {tab !== 'structure' && <PlaceholderTab tab={tab} />}
+      </div>
+    </aside>
+  );
+}
+
+function PlaceholderTab({ tab }: { tab: PanelTab }) {
+  const titles: Record<PanelTab, string> = {
+    structure: '',
+    tools: 'Herramientas de escritura',
+    references: 'Referencias cruzadas',
+    entities: 'Entidades científicas',
+    related: 'Elementos relacionados',
+  };
+  return (
+    <div className="rounded-lg border border-dashed p-6 text-center text-sm text-text-muted" style={{ borderColor: 'var(--border-glow)' }}>
+      <p className="font-medium text-text-secondary">{titles[tab]}</p>
+      <p className="mt-2">Próximamente en bloques B06–B07.</p>
+    </div>
+  );
+}

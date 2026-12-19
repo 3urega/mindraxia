@@ -9,6 +9,8 @@ interface TheoremAnchorProps {
   number: number;
   children: React.ReactNode;
   postSlug: string;
+  editorBlockId?: string;
+  isSelected?: boolean;
 }
 
 export default function TheoremAnchor({
@@ -17,6 +19,8 @@ export default function TheoremAnchor({
   number,
   children,
   postSlug,
+  editorBlockId,
+  isSelected = false,
 }: TheoremAnchorProps) {
   const [copied, setCopied] = useState(false);
   const htmlId = getTheoremHtmlId(anchorId);
@@ -36,7 +40,8 @@ export default function TheoremAnchor({
   return (
     <div
       id={htmlId}
-      className="group relative my-6 rounded-lg border-2 p-4"
+      data-mindraxia-block-id={editorBlockId}
+      className={`group relative my-6 rounded-lg border-2 p-4 ${isSelected ? 'mindraxia-block-selected' : ''}`}
       style={{
         borderColor: 'rgba(34, 197, 94, 0.5)', // green
         backgroundColor: 'rgba(34, 197, 94, 0.1)',

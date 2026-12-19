@@ -87,6 +87,6 @@ El modelo de bloques **no** usa el AST de remark. Fuentes:
 
 ## Limitaciones actuales
 
-- La UI visual de selección y edición contextual pertenece a B03/B04.
+- UI shell y selección: `src/components/editor/` + `/admin/posts/[id]/visual` (B03). Edición contextual: B04.
 - Párrafos y delimitadores `$`/`$$` en el segmentador pueden no coincidir con remark en casos raros (véase tabla anterior).
 - CodeMirror sigue fuera de este bloque.

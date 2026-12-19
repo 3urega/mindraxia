@@ -9,6 +9,8 @@ interface DefinitionAnchorProps {
   number: number;
   children: React.ReactNode;
   postSlug: string;
+  editorBlockId?: string;
+  isSelected?: boolean;
 }
 
 export default function DefinitionAnchor({
@@ -17,6 +19,8 @@ export default function DefinitionAnchor({
   number,
   children,
   postSlug,
+  editorBlockId,
+  isSelected = false,
 }: DefinitionAnchorProps) {
   const [copied, setCopied] = useState(false);
   const htmlId = getDefinitionHtmlId(anchorId);
@@ -36,7 +40,8 @@ export default function DefinitionAnchor({
   return (
     <div
       id={htmlId}
-      className="group relative my-6 rounded-lg border-2 p-4"
+      data-mindraxia-block-id={editorBlockId}
+      className={`group relative my-6 rounded-lg border-2 p-4 ${isSelected ? 'mindraxia-block-selected' : ''}`}
       style={{
         borderColor: 'rgba(34, 211, 238, 0.5)', // cyan
         backgroundColor: 'rgba(34, 211, 238, 0.1)',

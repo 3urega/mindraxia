@@ -9,6 +9,8 @@ interface ProofAnchorProps {
   number: number;
   children: React.ReactNode;
   postSlug: string;
+  editorBlockId?: string;
+  isSelected?: boolean;
 }
 
 export default function ProofAnchor({
@@ -17,6 +19,8 @@ export default function ProofAnchor({
   number,
   children,
   postSlug,
+  editorBlockId,
+  isSelected = false,
 }: ProofAnchorProps) {
   const [copied, setCopied] = useState(false);
   const htmlId = getProofHtmlId(anchorId);
@@ -36,7 +40,8 @@ export default function ProofAnchor({
   return (
     <div
       id={htmlId}
-      className="group relative my-6 rounded-lg border-2 p-4"
+      data-mindraxia-block-id={editorBlockId}
+      className={`group relative my-6 rounded-lg border-2 p-4 ${isSelected ? 'mindraxia-block-selected' : ''}`}
       style={{
         borderColor: 'rgba(251, 191, 36, 0.5)', // amber/yellow
         backgroundColor: 'rgba(251, 191, 36, 0.1)',

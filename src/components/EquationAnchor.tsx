@@ -9,6 +9,8 @@ interface EquationAnchorProps {
   number: number; // Número de la ecuación (siempre presente)
   children: React.ReactNode;
   postSlug: string;
+  editorBlockId?: string;
+  isSelected?: boolean;
 }
 
 export default function EquationAnchor({
@@ -17,6 +19,8 @@ export default function EquationAnchor({
   number,
   children,
   postSlug,
+  editorBlockId,
+  isSelected = false,
 }: EquationAnchorProps) {
   const [copied, setCopied] = useState(false);
   const htmlId = `eq-${anchorId}`;
@@ -36,7 +40,8 @@ export default function EquationAnchor({
   return (
     <div
       id={htmlId}
-      className="group relative my-6 rounded-lg border-2 p-4"
+      data-mindraxia-block-id={editorBlockId}
+      className={`group relative my-6 rounded-lg border-2 p-4 ${isSelected ? 'mindraxia-block-selected' : ''}`}
       style={{
         borderColor: 'rgba(124, 58, 237, 0.5)', // purple/nebulosa
         backgroundColor: 'rgba(124, 58, 237, 0.1)',

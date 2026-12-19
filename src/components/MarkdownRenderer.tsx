@@ -51,6 +51,8 @@ import ProofReference from './ProofReference';
 import ExpandableSection from './ExpandableSection';
 import PlotlyDiagram from './PlotlyDiagram';
 import PlotlyAnchor from './PlotlyAnchor';
+import { findBlockForAstPosition, type DocumentModel } from '@/lib/document-blocks';
+import type { EditorAnchorBlockIds } from '@/lib/editor-selection';
 
 interface MarkdownRendererProps {
   content: string;
@@ -58,6 +60,10 @@ interface MarkdownRendererProps {
   onExpandableSectionsChange?: (sectionIds: string[]) => void; // Callback para pasar IDs al control
   onSectionsChange?: (sections: Section[]) => void; // Callback para pasar secciones al índice
   enableLineMapping?: boolean; // Habilitar mapeo de líneas para sincronización editor-preview
+  editorMode?: boolean;
+  documentModel?: DocumentModel;
+  editorAnchorBlockIds?: EditorAnchorBlockIds;
+  selectedBlockId?: string | null;
 }
 
 export default function MarkdownRenderer({
@@ -66,6 +72,10 @@ export default function MarkdownRenderer({
   onExpandableSectionsChange,
   onSectionsChange,
   enableLineMapping = false,
+  editorMode = false,
+  documentModel,
+  editorAnchorBlockIds,
+  selectedBlockId = null,
 }: MarkdownRendererProps) {
   const [fontSize, setFontSize] = useState<FontSize>('normal');
   const [fontFamily, setFontFamily] = useState<FontFamily>('sans-serif');
@@ -201,6 +211,22 @@ export default function MarkdownRenderer({
       'data-line-end': lineRange.end,
     };
   }, [enableLineMapping, getLineRangeForText]);
+
+  const addEditorBlockAttributes = useCallback(
+    (blockId: string | undefined, props: Record<string, unknown> = {}) => {
+      if (!editorMode || !blockId) return props;
+      const selected = selectedBlockId === blockId;
+      const className = [props.className as string | undefined, selected ? 'mindraxia-block-selected' : '']
+        .filter(Boolean)
+        .join(' ');
+      return {
+        ...props,
+        'data-mindraxia-block-id': blockId,
+        ...(className ? { className } : {}),
+      };
+    },
+    [editorMode, selectedBlockId]
+  );
   
   // Crear mapas de referencias para acceso rápido durante el renderizado
   const referencesMap = new Map(
@@ -301,12 +327,15 @@ export default function MarkdownRenderer({
             
             // Agregar data attributes para mapeo de líneas
             const lineProps = addLineAttributes(`## ${titleText}`, props);
+            const sectionBlockId = id ? editorAnchorBlockIds?.section[id] : undefined;
             
             return (
               <h2
                 id={id}
-                className="text-3xl font-bold text-text-primary mb-3 mt-6 scroll-mt-20"
-                {...lineProps}
+                {...addEditorBlockAttributes(sectionBlockId, {
+                  className: 'text-3xl font-bold text-text-primary mb-3 mt-6 scroll-mt-20',
+                  ...lineProps,
+                })}
               >
                 {children}
               </h2>
@@ -324,12 +353,15 @@ export default function MarkdownRenderer({
             
             // Agregar data attributes para mapeo de líneas
             const lineProps = addLineAttributes(`### ${titleText}`, props);
+            const sectionBlockId = id ? editorAnchorBlockIds?.section[id] : undefined;
             
             return (
               <h3
                 id={id}
-                className="text-2xl font-semibold text-text-primary mb-2 mt-4 scroll-mt-20"
-                {...lineProps}
+                {...addEditorBlockAttributes(sectionBlockId, {
+                  className: 'text-2xl font-semibold text-text-primary mb-2 mt-4 scroll-mt-20',
+                  ...lineProps,
+                })}
               >
                 {children}
               </h3>
@@ -337,6 +369,10 @@ export default function MarkdownRenderer({
           },
           p: ({ node, children, ...props }: any) => {
             let hasEmbeddedRef = false; // Flag para detectar referencias embebidas
+            const paragraphBlock =
+              editorMode && documentModel
+                ? findBlockForAstPosition(documentModel, node?.position)
+                : undefined;
             
             // Procesar children para detectar referencias (ecuaciones e imágenes) y resaltados
             const processChildren = (children: any): any => {
@@ -539,10 +575,12 @@ export default function MarkdownRenderer({
             // Si hay referencias embebidas, usar div en lugar de p (porque los divs no pueden estar dentro de p)
             if (hasEmbeddedRef) {
               return (
-                <div 
-                  className="text-text-secondary mb-4 leading-relaxed" 
-                  style={commonStyles}
-                  {...lineProps}
+                <div
+                  {...addEditorBlockAttributes(paragraphBlock?.id, {
+                    className: 'text-text-secondary mb-4 leading-relaxed',
+                    style: commonStyles,
+                    ...lineProps,
+                  })}
                 >
                   {processedChildren}
                 </div>
@@ -550,10 +588,12 @@ export default function MarkdownRenderer({
             }
             
             return (
-              <p 
-                className="text-text-secondary mb-4 leading-relaxed" 
-                style={commonStyles}
-                {...lineProps}
+              <p
+                {...addEditorBlockAttributes(paragraphBlock?.id, {
+                  className: 'text-text-secondary mb-4 leading-relaxed',
+                  style: commonStyles,
+                  ...lineProps,
+                })}
               >
                 {processedChildren}
               </p>
@@ -709,6 +749,8 @@ export default function MarkdownRenderer({
                   description={description}
                   number={equationNumber}
                   postSlug={slug}
+                  editorBlockId={editorAnchorBlockIds?.eq[anchorId]}
+                  isSelected={selectedBlockId === editorAnchorBlockIds?.eq[anchorId]}
                 >
                   <div 
                     className="katex-display"
@@ -757,6 +799,8 @@ export default function MarkdownRenderer({
                   description={description}
                   number={number}
                   postSlug={slug}
+                  editorBlockId={editorAnchorBlockIds?.def[anchorId]}
+                  isSelected={selectedBlockId === editorAnchorBlockIds?.def[anchorId]}
                 >
                   <div
                     style={{
@@ -843,6 +887,8 @@ export default function MarkdownRenderer({
                   description={description}
                   number={number}
                   postSlug={slug}
+                  editorBlockId={editorAnchorBlockIds?.thm[anchorId]}
+                  isSelected={selectedBlockId === editorAnchorBlockIds?.thm[anchorId]}
                 >
                   <div
                     style={{
@@ -929,6 +975,8 @@ export default function MarkdownRenderer({
                   description={description}
                   number={number}
                   postSlug={slug}
+                  editorBlockId={editorAnchorBlockIds?.prf[anchorId]}
+                  isSelected={selectedBlockId === editorAnchorBlockIds?.prf[anchorId]}
                 >
                   <div
                     style={{

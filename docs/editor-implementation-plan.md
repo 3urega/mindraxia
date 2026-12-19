@@ -713,4 +713,4 @@ El plan principal debe mantenerse actualizado.
 
 **B02 — Fundamentos:** In Review. B02-07 implementado (correspondencia tipada, identidad de sesión, pruebas de integridad, documentación del segmentador, validez contextual). Pendiente validación para cerrar B02. Detalle en [`docs/editor-issues/B02-foundations.md`](editor-issues/B02-foundations.md) y [`docs/editor-architecture.md`](editor-architecture.md).
 
-No se avanza a B03 hasta validar B02.
+**B03 — Shell visual:** In Review. Ruta `/admin/posts/[id]/visual`, componentes en `src/components/editor/`. Detalle en [`docs/editor-issues/B03-visual-editor.md`](editor-issues/B03-visual-editor.md).
