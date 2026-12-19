@@ -2,11 +2,15 @@
  * Utilidades para parsear anclas y referencias de ecuaciones en markdown
  */
 
+import { replaceAllMapped } from './source-map';
+
 export interface EquationAnchor {
   anchorId: string;
   description?: string;
   equation: string; // LaTeX completo incluyendo $$
   fullMatch: string; // Match completo del markdown original
+  start: number; // Offset inclusive en el Markdown original
+  end: number; // Offset exclusive en el Markdown original
 }
 
 export interface EquationReference {
@@ -15,6 +19,8 @@ export interface EquationReference {
   linkText: string;
   embed?: boolean; // Si es true, mostrar contenido completo en lugar de solo enlace
   fullMatch: string;
+  start: number;
+  end: number;
 }
 
 /**
@@ -51,6 +57,8 @@ export function extractAnchors(content: string): EquationAnchor[] {
       description: description?.trim(),
       equation: equation.trim(),
       fullMatch: match[0],
+      start: match.index,
+      end: match.index + match[0].length,
     });
   }
   
@@ -82,6 +90,8 @@ export function extractReferences(content: string): EquationReference[] {
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     } else {
       // Referencia al mismo post: {{eq:anchor-id|texto|embed}}
@@ -90,6 +100,8 @@ export function extractReferences(content: string): EquationReference[] {
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     }
   }
@@ -97,27 +109,30 @@ export function extractReferences(content: string): EquationReference[] {
   return references;
 }
 
+const EQUATION_ANCHOR_WITH_DESC_REGEX = /\$\$\{#eq:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?)\$\$/g;
+const EQUATION_ANCHOR_REGEX = /\$\$\{#eq:([^}|]+)\}([\s\S]*?)\$\$/g;
+
+function renderEquationAnchor(rawAnchorId: string, equation: string): string {
+  const anchorId = normalizeAnchorId(rawAnchorId);
+  return `\`\`\`math-anchor:${anchorId}\n${equation.trim()}\n\`\`\``;
+}
+
+export function preprocessAnchorsMapped(content: string) {
+  const withDesc = replaceAllMapped(content, EQUATION_ANCHOR_WITH_DESC_REGEX, (match) =>
+    renderEquationAnchor(match[1], match[2])
+  );
+  const withoutDesc = replaceAllMapped(withDesc.text, EQUATION_ANCHOR_REGEX, (match) =>
+    renderEquationAnchor(match[1], match[2])
+  );
+  return { first: withDesc, second: withoutDesc, text: withoutDesc.text };
+}
+
 /**
  * Preprocesa el markdown para convertir ecuaciones con anclas en formato renderizable
  * Reemplaza $${#eq:id|desc}...$$ con formato especial que mantiene el código pero marca la ancla
  */
 export function preprocessAnchors(content: string): string {
-  // Reemplazar ecuaciones con anclas por formato especial que react-markdown reconocerá como código
-  // Mantenemos el formato de código pero añadimos un marcador especial
-  // El ID puede contener espacios y otros caracteres, que se normalizarán
-  return content.replace(
-    /\$\$\{#eq:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?)\$\$/g,
-    (match, rawAnchorId, equation) => {
-      const anchorId = normalizeAnchorId(rawAnchorId);
-      return `\`\`\`math-anchor:${anchorId}\n${equation.trim()}\n\`\`\``;
-    }
-  ).replace(
-    /\$\$\{#eq:([^}|]+)\}([\s\S]*?)\$\$/g,
-    (match, rawAnchorId, equation) => {
-      const anchorId = normalizeAnchorId(rawAnchorId);
-      return `\`\`\`math-anchor:${anchorId}\n${equation.trim()}\n\`\`\``;
-    }
-  );
+  return preprocessAnchorsMapped(content).text;
 }
 
 /**

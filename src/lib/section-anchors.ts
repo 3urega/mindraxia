@@ -2,6 +2,8 @@
  * Utilidades para parsear secciones y subsecciones en markdown
  */
 
+import { replaceAllMapped } from './source-map';
+
 export interface Section {
   id: string;
   title: string;
@@ -9,6 +11,8 @@ export interface Section {
   index: number;
   parentIndex?: number; // Para subsecciones, índice de la sección padre
   fullMatch: string; // Match completo del markdown original
+  start: number;
+  end: number;
 }
 
 /**
@@ -57,6 +61,8 @@ export function extractSections(content: string): Section[] {
         level: 'section',
         index: sectionIndex,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     } else if (level === 'subsection') {
       subsectionIndex++;
@@ -68,6 +74,8 @@ export function extractSections(content: string): Section[] {
         index: subsectionIndex,
         parentIndex: currentSectionIndex > 0 ? currentSectionIndex : undefined,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     }
   }
@@ -81,15 +89,17 @@ export function extractSections(content: string): Section[] {
  * Reemplaza [[subsection:nombre]] con ### nombre
  * Los IDs se asignarán en el componente usando el mapa de secciones
  */
+const SECTION_REGEX = /\[\[section:([^\]]+)\]\]/g;
+const SUBSECTION_REGEX = /\[\[subsection:([^\]]+)\]\]/g;
+
+export function preprocessSectionsMapped(content: string) {
+  const sections = replaceAllMapped(content, SECTION_REGEX, (match) => `## ${match[1]}`);
+  const subsections = replaceAllMapped(sections.text, SUBSECTION_REGEX, (match) => `### ${match[1]}`);
+  return { first: sections, second: subsections, text: subsections.text };
+}
+
 export function preprocessSections(content: string): string {
-  // Simplemente reemplazar la sintaxis especial con encabezados markdown normales
-  return content.replace(
-    /\[\[section:([^\]]+)\]\]/g,
-    '## $1'
-  ).replace(
-    /\[\[subsection:([^\]]+)\]\]/g,
-    '### $1'
-  );
+  return preprocessSectionsMapped(content).text;
 }
 
 /**

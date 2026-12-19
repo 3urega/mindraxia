@@ -2,12 +2,16 @@
  * Utilidades para parsear anclas y referencias de imágenes en markdown
  */
 
+import { replaceAllMapped } from './source-map';
+
 export interface ImageAnchor {
   anchorId: string;
   description?: string;
   imageUrl: string;
   altText?: string;
   fullMatch: string; // Match completo del markdown original
+  start: number;
+  end: number;
 }
 
 export interface ImageReference {
@@ -16,6 +20,8 @@ export interface ImageReference {
   linkText: string;
   embed?: boolean; // Si es true, mostrar contenido completo en lugar de solo enlace
   fullMatch: string;
+  start: number;
+  end: number;
 }
 
 /**
@@ -39,6 +45,8 @@ export function extractImageAnchors(content: string): ImageAnchor[] {
       imageUrl: imageUrl.trim(),
       altText: altText?.trim() || undefined,
       fullMatch: match[0],
+      start: match.index,
+      end: match.index + match[0].length,
     });
   }
   
@@ -69,6 +77,8 @@ export function extractImageReferences(content: string): ImageReference[] {
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     } else {
       // Referencia al mismo post: {{img:anchor-id|texto|embed}}
@@ -77,6 +87,8 @@ export function extractImageReferences(content: string): ImageReference[] {
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     }
   }
@@ -110,14 +122,16 @@ export function getImageReferenceUrl(
  * Preprocesa el markdown para convertir imágenes con anclas en formato renderizable
  * Reemplaza ![alt](url){#img:id|desc} con formato especial
  */
+const IMAGE_ANCHOR_REGEX = /!\[([^\]]*)\]\(([^)]+)\)\{#img:([a-z0-9-]+)(?:\|descripción:\s*([^}]+))?\}/g;
+
+export function preprocessImageAnchorsMapped(content: string) {
+  return replaceAllMapped(content, IMAGE_ANCHOR_REGEX, (match) => {
+    const [, alt, url, anchorId, description] = match;
+    return `![${alt}](${url}){data-img-anchor="${anchorId}" data-img-desc="${description || ''}"}`;
+  });
+}
+
 export function preprocessImageAnchors(content: string): string {
-  // Reemplazar imágenes con anclas por formato especial que react-markdown reconocerá
-  return content.replace(
-    /!\[([^\]]*)\]\(([^)]+)\)\{#img:([a-z0-9-]+)(?:\|descripción:\s*([^}]+))?\}/g,
-    (match, alt, url, anchorId, description) => {
-      // Crear un enlace markdown especial que luego procesaremos
-      return `![${alt}](${url}){data-img-anchor="${anchorId}" data-img-desc="${description || ''}"}`;
-    }
-  );
+  return preprocessImageAnchorsMapped(content).text;
 }
 

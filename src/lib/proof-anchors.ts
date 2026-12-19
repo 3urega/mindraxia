@@ -2,11 +2,15 @@
  * Utilidades para parsear anclas y referencias de demostraciones en markdown
  */
 
+import { replaceAllMapped } from './source-map';
+
 export interface ProofAnchor {
   anchorId: string;
   description?: string;
   content: string; // Markdown completo
   fullMatch: string; // Match completo del markdown original
+  start: number;
+  end: number;
 }
 
 export interface ProofReference {
@@ -15,6 +19,8 @@ export interface ProofReference {
   linkText: string;
   embed?: boolean; // Si es true, mostrar contenido completo en lugar de solo enlace
   fullMatch: string;
+  start: number;
+  end: number;
 }
 
 /**
@@ -41,6 +47,8 @@ export function extractProofAnchors(content: string): ProofAnchor[] {
       description: description?.trim(),
       content: content.trim(),
       fullMatch: match[0],
+      start: match.index,
+      end: match.index + match[0].length,
     });
   }
   
@@ -71,6 +79,8 @@ export function extractProofReferences(content: string): ProofReference[] {
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     } else {
       // Referencia al mismo post: {{prf:anchor-id|texto|embed}}
@@ -79,6 +89,8 @@ export function extractProofReferences(content: string): ProofReference[] {
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     }
   }
@@ -90,26 +102,26 @@ export function extractProofReferences(content: string): ProofReference[] {
  * Preprocesa el markdown para convertir demostraciones con anclas en formato renderizable
  * Reemplaza :::proof{#prf:id|desc}...::: con formato especial
  */
-export function preprocessProofAnchors(content: string): string {
-  // Reemplazar demostraciones con anclas por formato especial que react-markdown reconocerá
-  // Acepta IDs con espacios y mayúsculas, los normaliza
-  return content.replace(
-    /:::proof\{#prf:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?):::/g,
-    (match, anchorId, content) => {
-      // Normalizar el anchorId
-      const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-      // Crear un bloque de código con marcador especial que luego procesaremos
-      return `\`\`\`proof-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
-    }
-  ).replace(
-    /:::proof\{#prf:([^}|]+)\}([\s\S]*?):::/g,
-    (match, anchorId, content) => {
-      // Normalizar el anchorId
-      const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-      // Sin descripción
-      return `\`\`\`proof-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
-    }
+const PROOF_ANCHOR_WITH_DESC_REGEX = /:::proof\{#prf:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?):::/g;
+const PROOF_ANCHOR_REGEX = /:::proof\{#prf:([^}|]+)\}([\s\S]*?):::/g;
+
+function renderProofAnchor(anchorId: string, content: string): string {
+  const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  return `\`\`\`proof-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
+}
+
+export function preprocessProofAnchorsMapped(content: string) {
+  const withDesc = replaceAllMapped(content, PROOF_ANCHOR_WITH_DESC_REGEX, (match) =>
+    renderProofAnchor(match[1], match[2])
   );
+  const withoutDesc = replaceAllMapped(withDesc.text, PROOF_ANCHOR_REGEX, (match) =>
+    renderProofAnchor(match[1], match[2])
+  );
+  return { first: withDesc, second: withoutDesc, text: withoutDesc.text };
+}
+
+export function preprocessProofAnchors(content: string): string {
+  return preprocessProofAnchorsMapped(content).text;
 }
 
 /**

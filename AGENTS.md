@@ -6,7 +6,7 @@ Guía para agentes de IA que trabajan en este repositorio. **Léela antes de imp
 
 ## 1. Qué es este proyecto
 
-**Mindraxia** es un sistema personal de construcción, organización, exploración y síntesis del conocimiento. La visión y el criterio de diseño están en [`docs/vision.md`](docs/vision.md): **léelo antes de diseñar producto, editor, navegación, relaciones o modelo de datos.** El harness de evolución está en [`docs/harness.md`](docs/harness.md): **léelo antes de implementar cualquier cambio de producto o arquitectura.** La especificación del editor está en [`docs/editor-spec.md`](docs/editor-spec.md): **léela antes de tocar el editor, el preview o la experiencia de escritura.**
+**Mindraxia** es un sistema personal de construcción, organización, exploración y síntesis del conocimiento. La visión y el criterio de diseño están en [`docs/vision.md`](docs/vision.md): **léelo antes de diseñar producto, editor, navegación, relaciones o modelo de datos.** El harness de evolución está en [`docs/harness.md`](docs/harness.md): **léelo antes de implementar cualquier cambio de producto o arquitectura.** La especificación del editor está en [`docs/editor-spec.md`](docs/editor-spec.md): **léela antes de tocar el editor, el preview o la experiencia de escritura.** El plan operativo por bloques está en [`docs/editor-implementation-plan.md`](docs/editor-implementation-plan.md). El alcance técnico está en [`docs/editor-implementation.md`](docs/editor-implementation.md) y la auditoría en [`docs/editor-audit.md`](docs/editor-audit.md). No implementar un bloque sin validar el anterior.
 
 La implementación actual es un blog científico (matemáticas, física, etc.) con:
 
@@ -32,6 +32,10 @@ Consulta estos documentos **antes** de diseñar o duplicar lógica:
 | [`docs/vision.md`](docs/vision.md) | **Siempre que se diseñe producto, editor, navegación, relaciones, entidades o síntesis** | Visión fundacional: conocimiento no lineal, digresiones, entidades científicas, perspectivas, hilos de exploración, tipos de relación, principios del editor y criterio de diseño. Prevalece sobre `planificacion.md` en visión de producto |
 | [`docs/harness.md`](docs/harness.md) | **Siempre que se implemente, refactorice o planifique una evolución** | Harness de trabajo: evolución incremental sobre el sistema real, reutilizar antes de crear, compatibilidad de datos, restricciones tecnológicas y plantilla de 8 puntos para cada cambio |
 | [`docs/editor-spec.md`](docs/editor-spec.md) | **Siempre que se diseñe o implemente el editor, el preview o la escritura de documentos** | Especificación funcional del editor: WYSIWYG con edición contextual del código, modo Markdown completo, herramientas según contexto, CodeMirror 6 a evaluar, reutilizar `MarkdownRenderer`, anclas y sync actuales |
+| [`docs/editor-implementation-plan.md`](docs/editor-implementation-plan.md) | **Al planificar o ejecutar el nuevo editor** | Plan operativo por bloques B01–B09, issues, protocolo de validación y reglas de protección |
+| [`docs/editor-implementation.md`](docs/editor-implementation.md) | **Al implementar el nuevo editor** | Alcance técnico, reglas innegociables, clic en fórmulas, aplicar/cancelar y procedencia de bloques |
+| [`docs/editor-audit.md`](docs/editor-audit.md) | **Antes de cambiar el editor** | Auditoría del editor actual: arquitectura, contratos, reutilización, riesgos y propuesta de integración |
+| [`docs/editor-issues/`](docs/editor-issues/) | **Al trabajar un bloque del editor** | Estado e issues de B01–B09. B01 está cerrado; B02 está en revisión; B02-07 está propuesto y no se implementa sin aprobación |
 | [`README.md`](README.md) | Instalación, scripts, estructura básica | Stack, `pnpm dev/build/lint`, layout inicial |
 | [`docs/planificacion.md`](docs/planificacion.md) | Componentes, paleta, roadmap histórico | Concepto visual, rutas, componentes reutilizables, estado antiguo del proyecto. **No sustituye a `docs/vision.md`** |
 | [`docs/database-setup.md`](docs/database-setup.md) | Prisma, migraciones, problemas de BD | Prisma **5.19.1** (no subir a 7), `db push`, troubleshooting |
@@ -145,7 +149,7 @@ Antes de escribir código nuevo:
 | Quiero… | Dónde mirar primero |
 |---------|---------------------|
 | Diseñar producto, editor, navegación, relaciones o síntesis | [`docs/vision.md`](docs/vision.md) |
-| Diseñar o cambiar el editor / la experiencia de escritura | [`docs/editor-spec.md`](docs/editor-spec.md) + [`docs/vision.md`](docs/vision.md) §7 |
+| Diseñar o cambiar el editor / la experiencia de escritura | [`docs/editor-implementation-plan.md`](docs/editor-implementation-plan.md) + [`docs/editor-spec.md`](docs/editor-spec.md) + [`docs/editor-audit.md`](docs/editor-audit.md) |
 | Implementar o refactorizar una evolución del producto | [`docs/harness.md`](docs/harness.md) + código existente |
 | Escribir fórmulas/demos para un post | Skill `.cursor/skills/mindraxia-math/` |
 | Generar issues GitHub desde planificación | Skill `xp-github-issues` → `docs/issues/batch-*.md` |
@@ -190,7 +194,7 @@ pnpm db:studio    # Prisma Studio
 ## 8. Flujo típico al recibir una petición
 
 1. Identificar si toca **markdown**, **API**, **UI admin**, **UI pública** o **BD**.
-2. Si la petición afecta a producto, editor, navegación, relaciones, entidades o síntesis, leer [`docs/vision.md`](docs/vision.md). Si toca el editor o la escritura, leer también [`docs/editor-spec.md`](docs/editor-spec.md). Consultar la tabla de docs (sección 2) y el mapa de código (sección 3).
+2. Si la petición afecta a producto, editor, navegación, relaciones, entidades o síntesis, leer [`docs/vision.md`](docs/vision.md). Si toca el editor o la escritura, leer también [`docs/editor-implementation-plan.md`](docs/editor-implementation-plan.md), [`docs/editor-spec.md`](docs/editor-spec.md), [`docs/editor-implementation.md`](docs/editor-implementation.md) y [`docs/editor-audit.md`](docs/editor-audit.md). Consultar la tabla de docs (sección 2) y el mapa de código (sección 3).
 3. Antes de implementar, leer [`docs/harness.md`](docs/harness.md) y revisar el código existente. Cada cambio debe cubrir los 8 puntos de su metodología.
 4. Buscar implementación existente (sección 5). Reutilizar y extender; no crear sistemas paralelos.
 5. Implementar el **diff más pequeño** que resuelva la petición, compatible con datos y funcionalidades actuales.
@@ -198,4 +202,4 @@ pnpm db:studio    # Prisma Studio
 
 ---
 
-*Última actualización: incorpora `docs/vision.md` (visión), `docs/harness.md` (evolución incremental) y `docs/editor-spec.md` (especificación del editor); el repo sigue teniendo anclas, Plotly, GeoGebra, sync de contenido y referencias cruzadas.*
+*Última actualización: incorpora el plan operativo del editor por bloques B01–B09; el repo sigue teniendo anclas, Plotly, GeoGebra, sync de contenido y referencias cruzadas.*

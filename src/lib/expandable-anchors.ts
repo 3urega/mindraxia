@@ -2,10 +2,14 @@
  * Utilidades para parsear secciones expandibles en markdown
  */
 
+import { replaceAllMapped } from './source-map';
+
 export interface ExpandableSection {
   title: string;
   content: string; // Markdown completo
   fullMatch: string; // Match completo del markdown original
+  start: number;
+  end: number;
 }
 
 /**
@@ -26,6 +30,8 @@ export function extractExpandableSections(content: string): ExpandableSection[] 
       title: title.trim(),
       content: content.trim(),
       fullMatch: match[0],
+      start: match.index,
+      end: match.index + match[0].length,
     });
   }
   
@@ -36,17 +42,17 @@ export function extractExpandableSections(content: string): ExpandableSection[] 
  * Preprocesa el markdown para convertir secciones expandibles en formato renderizable
  * Reemplaza :::expand{Título}...::: con formato especial
  */
+const EXPANDABLE_REGEX = /:::expand\{([^}]+)\}([\s\S]*?):::/g;
+
+export function preprocessExpandableSectionsMapped(content: string) {
+  return replaceAllMapped(content, EXPANDABLE_REGEX, (match) => {
+    const normalizedTitle = match[1].trim();
+    return `\`\`\`expandable-section:${normalizedTitle}\n${match[2].trim()}\n\`\`\``;
+  });
+}
+
 export function preprocessExpandableSections(content: string): string {
-  // Reemplazar secciones expandibles por formato especial que react-markdown reconocerá
-  return content.replace(
-    /:::expand\{([^}]+)\}([\s\S]*?):::/g,
-    (match, title, content) => {
-      // Crear un bloque de código con marcador especial que luego procesaremos
-      // Usamos un formato similar a definition-anchor pero más simple
-      const normalizedTitle = title.trim();
-      return `\`\`\`expandable-section:${normalizedTitle}\n${content.trim()}\n\`\`\``;
-    }
-  );
+  return preprocessExpandableSectionsMapped(content).text;
 }
 
 

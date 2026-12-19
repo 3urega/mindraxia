@@ -2,11 +2,15 @@
  * Utilidades para parsear anclas y referencias de teoremas en markdown
  */
 
+import { replaceAllMapped } from './source-map';
+
 export interface TheoremAnchor {
   anchorId: string;
   description?: string;
   content: string; // Markdown completo
   fullMatch: string; // Match completo del markdown original
+  start: number;
+  end: number;
 }
 
 export interface TheoremReference {
@@ -15,6 +19,8 @@ export interface TheoremReference {
   linkText: string;
   embed?: boolean; // Si es true, mostrar contenido completo en lugar de solo enlace
   fullMatch: string;
+  start: number;
+  end: number;
 }
 
 /**
@@ -41,6 +47,8 @@ export function extractTheoremAnchors(content: string): TheoremAnchor[] {
       description: description?.trim(),
       content: content.trim(),
       fullMatch: match[0],
+      start: match.index,
+      end: match.index + match[0].length,
     });
   }
   
@@ -71,6 +79,8 @@ export function extractTheoremReferences(content: string): TheoremReference[] {
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     } else {
       // Referencia al mismo post: {{thm:anchor-id|texto|embed}}
@@ -79,6 +89,8 @@ export function extractTheoremReferences(content: string): TheoremReference[] {
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     }
   }
@@ -90,26 +102,26 @@ export function extractTheoremReferences(content: string): TheoremReference[] {
  * Preprocesa el markdown para convertir teoremas con anclas en formato renderizable
  * Reemplaza :::theorem{#thm:id|desc}...::: con formato especial
  */
-export function preprocessTheoremAnchors(content: string): string {
-  // Reemplazar teoremas con anclas por formato especial que react-markdown reconocerá
-  // Acepta IDs con espacios y mayúsculas, los normaliza
-  return content.replace(
-    /:::theorem\{#thm:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?):::/g,
-    (match, anchorId, content) => {
-      // Normalizar el anchorId
-      const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-      // Crear un bloque de código con marcador especial que luego procesaremos
-      return `\`\`\`theorem-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
-    }
-  ).replace(
-    /:::theorem\{#thm:([^}|]+)\}([\s\S]*?):::/g,
-    (match, anchorId, content) => {
-      // Normalizar el anchorId
-      const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-      // Sin descripción
-      return `\`\`\`theorem-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
-    }
+const THEOREM_ANCHOR_WITH_DESC_REGEX = /:::theorem\{#thm:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?):::/g;
+const THEOREM_ANCHOR_REGEX = /:::theorem\{#thm:([^}|]+)\}([\s\S]*?):::/g;
+
+function renderTheoremAnchor(anchorId: string, content: string): string {
+  const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  return `\`\`\`theorem-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
+}
+
+export function preprocessTheoremAnchorsMapped(content: string) {
+  const withDesc = replaceAllMapped(content, THEOREM_ANCHOR_WITH_DESC_REGEX, (match) =>
+    renderTheoremAnchor(match[1], match[2])
   );
+  const withoutDesc = replaceAllMapped(withDesc.text, THEOREM_ANCHOR_REGEX, (match) =>
+    renderTheoremAnchor(match[1], match[2])
+  );
+  return { first: withDesc, second: withoutDesc, text: withoutDesc.text };
+}
+
+export function preprocessTheoremAnchors(content: string): string {
+  return preprocessTheoremAnchorsMapped(content).text;
 }
 
 /**

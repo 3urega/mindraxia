@@ -2,11 +2,15 @@
  * Utilidades para parsear anclas y referencias de definiciones en markdown
  */
 
+import { replaceAllMapped } from './source-map';
+
 export interface DefinitionAnchor {
   anchorId: string;
   description?: string;
   content: string; // Markdown completo
   fullMatch: string; // Match completo del markdown original
+  start: number;
+  end: number;
 }
 
 export interface DefinitionReference {
@@ -15,6 +19,8 @@ export interface DefinitionReference {
   linkText: string;
   embed?: boolean; // Si es true, mostrar contenido completo en lugar de solo enlace
   fullMatch: string;
+  start: number;
+  end: number;
 }
 
 /**
@@ -41,6 +47,8 @@ export function extractDefinitionAnchors(content: string): DefinitionAnchor[] {
       description: description?.trim(),
       content: content.trim(),
       fullMatch: match[0],
+      start: match.index,
+      end: match.index + match[0].length,
     });
   }
   
@@ -71,6 +79,8 @@ export function extractDefinitionReferences(content: string): DefinitionReferenc
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     } else {
       // Referencia al mismo post: {{def:anchor-id|texto|embed}}
@@ -79,6 +89,8 @@ export function extractDefinitionReferences(content: string): DefinitionReferenc
         linkText: linkText.trim(),
         embed: embed,
         fullMatch: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
       });
     }
   }
@@ -90,26 +102,26 @@ export function extractDefinitionReferences(content: string): DefinitionReferenc
  * Preprocesa el markdown para convertir definiciones con anclas en formato renderizable
  * Reemplaza :::definition{#def:id|desc}...::: con formato especial
  */
-export function preprocessDefinitionAnchors(content: string): string {
-  // Reemplazar definiciones con anclas por formato especial que react-markdown reconocerá
-  // Acepta IDs con espacios y mayúsculas, los normaliza
-  return content.replace(
-    /:::definition\{#def:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?):::/g,
-    (match, anchorId, content) => {
-      // Normalizar el anchorId
-      const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-      // Crear un bloque de código con marcador especial que luego procesaremos
-      return `\`\`\`definition-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
-    }
-  ).replace(
-    /:::definition\{#def:([^}|]+)\}([\s\S]*?):::/g,
-    (match, anchorId, content) => {
-      // Normalizar el anchorId
-      const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-      // Sin descripción
-      return `\`\`\`definition-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
-    }
+const DEFINITION_ANCHOR_WITH_DESC_REGEX = /:::definition\{#def:([^}|]+)(?:\|descripción:[^}]+)\}([\s\S]*?):::/g;
+const DEFINITION_ANCHOR_REGEX = /:::definition\{#def:([^}|]+)\}([\s\S]*?):::/g;
+
+function renderDefinitionAnchor(anchorId: string, content: string): string {
+  const normalizedAnchorId = anchorId.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+  return `\`\`\`definition-anchor:${normalizedAnchorId}\n${content.trim()}\n\`\`\``;
+}
+
+export function preprocessDefinitionAnchorsMapped(content: string) {
+  const withDesc = replaceAllMapped(content, DEFINITION_ANCHOR_WITH_DESC_REGEX, (match) =>
+    renderDefinitionAnchor(match[1], match[2])
   );
+  const withoutDesc = replaceAllMapped(withDesc.text, DEFINITION_ANCHOR_REGEX, (match) =>
+    renderDefinitionAnchor(match[1], match[2])
+  );
+  return { first: withDesc, second: withoutDesc, text: withoutDesc.text };
+}
+
+export function preprocessDefinitionAnchors(content: string): string {
+  return preprocessDefinitionAnchorsMapped(content).text;
 }
 
 /**

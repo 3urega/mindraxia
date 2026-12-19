@@ -11,39 +11,33 @@ import { useFontSize, useFontFamily, type FontSize, type FontFamily } from './Fo
 import {
   extractAnchors,
   extractReferences,
-  preprocessAnchors,
   getAnchorHtmlId,
 } from '@/lib/markdown-anchors';
 import {
   extractImageAnchors,
   extractImageReferences,
   getImageAnchorHtmlId,
-  preprocessImageAnchors,
 } from '@/lib/image-anchors';
 import {
   extractDefinitionAnchors,
   extractDefinitionReferences,
-  preprocessDefinitionAnchors,
 } from '@/lib/definition-anchors';
 import {
   extractTheoremAnchors,
   extractTheoremReferences,
-  preprocessTheoremAnchors,
 } from '@/lib/theorem-anchors';
 import {
   extractProofAnchors,
   extractProofReferences,
-  preprocessProofAnchors,
 } from '@/lib/proof-anchors';
 import {
   extractExpandableSections,
-  preprocessExpandableSections,
 } from '@/lib/expandable-anchors';
 import {
   extractSections,
-  preprocessSections,
   type Section,
 } from '@/lib/section-anchors';
+import { preprocessMarkdown } from '@/lib/markdown-preprocess';
 import EquationAnchor from './EquationAnchor';
 import EquationReference from './EquationReference';
 import ImageAnchor from './ImageAnchor';
@@ -166,20 +160,9 @@ export default function MarkdownRenderer({
     sections.map((section) => [section.title.trim(), section])
   );
   
-  // Preprocesar markdown: convertir ecuaciones, imágenes, definiciones, teoremas y demostraciones con anclas
-  // IMPORTANTE: preprocessSections debe ejecutarse ANTES de otros preprocesamientos para que los encabezados se generen correctamente
-  let processedContent = preprocessSections(content);
-  processedContent = preprocessAnchors(processedContent);
-  processedContent = preprocessImageAnchors(processedContent);
-  processedContent = preprocessDefinitionAnchors(processedContent);
-  processedContent = preprocessTheoremAnchors(processedContent);
-  processedContent = preprocessProofAnchors(processedContent);
-  processedContent = preprocessExpandableSections(processedContent);
-  
-  // Preprocesar resaltados de texto: ==texto== para amarillo, ::texto:: para rosa
-  // Usar placeholders especiales que luego procesaremos en el componente
-  processedContent = processedContent.replace(/==([^=]+)==/g, '{{HIGHLIGHT_YELLOW_START}}$1{{HIGHLIGHT_YELLOW_END}}');
-  processedContent = processedContent.replace(/::([^:]+)::/g, '{{HIGHLIGHT_PINK_START}}$1{{HIGHLIGHT_PINK_END}}');
+  // Preprocesar markdown con el mismo pipeline compartido: anclas, secciones y resaltados.
+  // Las posiciones del AST siguen siendo del texto preprocesado; el mapa al original vive en markdown-preprocess.
+  const processedContent = preprocessMarkdown(content);
 
   /**
    * Calcula las líneas del markdown original que corresponden a un fragmento de texto

@@ -39,6 +39,12 @@ El documento se mostrará como un artículo terminado:
 
 Al seleccionar un elemento, se podrá acceder a su edición específica.
 
+El propio documento renderizado es la interfaz de edición. Hacer clic sobre un elemento renderizado debe bastar para entrar en su edición contextual, sin buscar antes una opción en una barra de herramientas.
+
+En las ecuaciones, el clic abre el editor LaTeX con el fragmento original (delimitadores, identificadores, descripciones y metadatos). Durante la edición se previsualiza la fórmula. El autor aplica o cancela. Al aplicar, solo se actualiza ese fragmento. Está prohibido reconstruir el LaTeX a partir del HTML de KaTeX.
+
+Cada bloque editable conserva una correspondencia verificable con su posición en el Markdown original, para no perder identidad ni procedencia. Eso permitirá, más adelante, iniciar digresiones desde un elemento concreto.
+
 ### Edición contextual por tipo de elemento
 
 | Elemento     | Comportamiento                       |
