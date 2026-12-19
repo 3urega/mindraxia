@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/get-session';
+import { ADMIN_ALWAYS_AVAILABLE } from '@/lib/admin-access';
 import Link from 'next/link';
 import { LogoutButton } from '@/components/LogoutButton';
 
@@ -76,7 +76,7 @@ export default async function AdminLayout({
             <span className="text-sm text-text-secondary">
               {user.name}
             </span>
-            <LogoutButton />
+            {!ADMIN_ALWAYS_AVAILABLE && <LogoutButton />}
           </div>
         </nav>
       </header>

@@ -6,12 +6,16 @@ Guía para agentes de IA que trabajan en este repositorio. **Léela antes de imp
 
 ## 1. Qué es este proyecto
 
-**Mindraxia** es un blog científico (matemáticas, física, etc.) con:
+**Mindraxia** es un sistema personal de construcción, organización, exploración y síntesis del conocimiento. La visión y el criterio de diseño están en [`docs/vision.md`](docs/vision.md): **léelo antes de diseñar producto, editor, navegación, relaciones o modelo de datos.** El harness de evolución está en [`docs/harness.md`](docs/harness.md): **léelo antes de implementar cualquier cambio de producto o arquitectura.** La especificación del editor está en [`docs/editor-spec.md`](docs/editor-spec.md): **léela antes de tocar el editor, el preview o la experiencia de escritura.**
+
+La implementación actual es un blog científico (matemáticas, física, etc.) con:
 
 - Posts en **Markdown** enriquecido (LaTeX/KaTeX, anclas, referencias cruzadas, gráficos Plotly, GeoGebra, imágenes SVG).
 - Panel **admin** para crear/editar posts.
 - **Referencias cruzadas** entre posts (ecuaciones, definiciones, teoremas, demostraciones, imágenes).
 - Rutas de aprendizaje, colecciones, categorías y tema visual “galaxia cósmica”.
+
+El Markdown sigue siendo la fuente de verdad. Las decisiones nuevas no deben impedir la evolución hacia digresiones, entidades reutilizables, síntesis y navegación multidimensional descritas en la visión.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Prisma 5.19.1 · PostgreSQL · pnpm
 
@@ -25,8 +29,11 @@ Consulta estos documentos **antes** de diseñar o duplicar lógica:
 
 | Documento | Cuándo leerlo | Qué contiene |
 |-----------|---------------|--------------|
+| [`docs/vision.md`](docs/vision.md) | **Siempre que se diseñe producto, editor, navegación, relaciones, entidades o síntesis** | Visión fundacional: conocimiento no lineal, digresiones, entidades científicas, perspectivas, hilos de exploración, tipos de relación, principios del editor y criterio de diseño. Prevalece sobre `planificacion.md` en visión de producto |
+| [`docs/harness.md`](docs/harness.md) | **Siempre que se implemente, refactorice o planifique una evolución** | Harness de trabajo: evolución incremental sobre el sistema real, reutilizar antes de crear, compatibilidad de datos, restricciones tecnológicas y plantilla de 8 puntos para cada cambio |
+| [`docs/editor-spec.md`](docs/editor-spec.md) | **Siempre que se diseñe o implemente el editor, el preview o la escritura de documentos** | Especificación funcional del editor: WYSIWYG con edición contextual del código, modo Markdown completo, herramientas según contexto, CodeMirror 6 a evaluar, reutilizar `MarkdownRenderer`, anclas y sync actuales |
 | [`README.md`](README.md) | Instalación, scripts, estructura básica | Stack, `pnpm dev/build/lint`, layout inicial |
-| [`docs/planificacion.md`](docs/planificacion.md) | Visión del producto, componentes, roadmap | Concepto, paleta de colores, rutas, componentes reutilizables, estado del proyecto |
+| [`docs/planificacion.md`](docs/planificacion.md) | Componentes, paleta, roadmap histórico | Concepto visual, rutas, componentes reutilizables, estado antiguo del proyecto. **No sustituye a `docs/vision.md`** |
 | [`docs/database-setup.md`](docs/database-setup.md) | Prisma, migraciones, problemas de BD | Prisma **5.19.1** (no subir a 7), `db push`, troubleshooting |
 | [`docs/tailwind.md`](docs/tailwind.md) | Estilos, tema, clases CSS | Variables CSS, tema galáctico, convenciones Tailwind v4 |
 | [`docs/tikz-svg-workflow.md`](docs/tikz-svg-workflow.md) | Diagramas TikZ → SVG en posts | Flujo LaTeX → PDF → SVG, subida de imágenes |
@@ -137,6 +144,9 @@ Antes de escribir código nuevo:
 
 | Quiero… | Dónde mirar primero |
 |---------|---------------------|
+| Diseñar producto, editor, navegación, relaciones o síntesis | [`docs/vision.md`](docs/vision.md) |
+| Diseñar o cambiar el editor / la experiencia de escritura | [`docs/editor-spec.md`](docs/editor-spec.md) + [`docs/vision.md`](docs/vision.md) §7 |
+| Implementar o refactorizar una evolución del producto | [`docs/harness.md`](docs/harness.md) + código existente |
 | Escribir fórmulas/demos para un post | Skill `.cursor/skills/mindraxia-math/` |
 | Generar issues GitHub desde planificación | Skill `xp-github-issues` → `docs/issues/batch-*.md` |
 | Subir batch de issues a GitHub | Skill `github-issues-upload` → `node scripts/upload-github-issues.mjs` |
@@ -180,11 +190,12 @@ pnpm db:studio    # Prisma Studio
 ## 8. Flujo típico al recibir una petición
 
 1. Identificar si toca **markdown**, **API**, **UI admin**, **UI pública** o **BD**.
-2. Consultar la tabla de docs (sección 2) y el mapa de código (sección 3).
-3. Buscar implementación existente (sección 5).
-4. Implementar el **diff más pequeño** que resuelva la petición.
-5. Verificar lints en los archivos tocados.
+2. Si la petición afecta a producto, editor, navegación, relaciones, entidades o síntesis, leer [`docs/vision.md`](docs/vision.md). Si toca el editor o la escritura, leer también [`docs/editor-spec.md`](docs/editor-spec.md). Consultar la tabla de docs (sección 2) y el mapa de código (sección 3).
+3. Antes de implementar, leer [`docs/harness.md`](docs/harness.md) y revisar el código existente. Cada cambio debe cubrir los 8 puntos de su metodología.
+4. Buscar implementación existente (sección 5). Reutilizar y extender; no crear sistemas paralelos.
+5. Implementar el **diff más pequeño** que resuelva la petición, compatible con datos y funcionalidades actuales.
+6. Verificar lints en los archivos tocados.
 
 ---
 
-*Última actualización: refleja el estado del repo con anclas, Plotly, GeoGebra, sync de contenido y referencias cruzadas.*
+*Última actualización: incorpora `docs/vision.md` (visión), `docs/harness.md` (evolución incremental) y `docs/editor-spec.md` (especificación del editor); el repo sigue teniendo anclas, Plotly, GeoGebra, sync de contenido y referencias cruzadas.*

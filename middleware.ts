@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { ADMIN_ALWAYS_AVAILABLE } from '@/lib/admin-access';
 
 const SESSION_COOKIE_NAME = 'mindraxia_session';
 
@@ -8,6 +9,14 @@ const SESSION_COOKIE_NAME = 'mindraxia_session';
  * Redirige a /admin/login si no hay sesión válida
  */
 export function middleware(request: NextRequest) {
+  // Temporal: en local el admin está siempre disponible
+  if (ADMIN_ALWAYS_AVAILABLE) {
+    if (request.nextUrl.pathname === '/admin/login') {
+      return NextResponse.redirect(new URL('/admin', request.url));
+    }
+    return NextResponse.next();
+  }
+
   // Permitir acceso a /admin/login sin autenticación
   if (request.nextUrl.pathname === '/admin/login') {
     return NextResponse.next();

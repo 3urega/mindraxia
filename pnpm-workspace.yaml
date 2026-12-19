@@ -1,0 +1,10 @@
+# pnpm 10.26+: scripts de instalación solo si están en allowBuilds
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  sharp: true
+  core-js: false
+  es5-ext: false
+  unrs-resolver: false

@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { ADMIN_ALWAYS_AVAILABLE } from '@/lib/admin-access';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -13,6 +14,20 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (ADMIN_ALWAYS_AVAILABLE) {
+      router.replace(redirect);
+    }
+  }, [router, redirect]);
+
+  if (ADMIN_ALWAYS_AVAILABLE) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4">
+        <p className="text-text-secondary">Entrando al panel de administración...</p>
+      </div>
+    );
+  }
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

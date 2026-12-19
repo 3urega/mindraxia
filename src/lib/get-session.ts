@@ -1,5 +1,12 @@
 import { getSession } from './session';
 import { prisma } from './prisma';
+import { ADMIN_ALWAYS_AVAILABLE } from './admin-access';
+
+const userSelect = {
+  id: true,
+  email: true,
+  name: true,
+} as const;
 
 /**
  * Obtiene el usuario actual desde la sesión
@@ -13,20 +20,26 @@ export async function getCurrentUser(): Promise<{
   try {
     const userId = await getSession();
 
-    if (!userId) {
-      return null;
+    if (userId) {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: userSelect,
+      });
+
+      if (user) {
+        return user;
+      }
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-      },
-    });
+    // En local el admin está abierto: usar el primer usuario de la BD
+    if (ADMIN_ALWAYS_AVAILABLE) {
+      return await prisma.user.findFirst({
+        orderBy: { createdAt: 'asc' },
+        select: userSelect,
+      });
+    }
 
-    return user;
+    return null;
   } catch (error) {
     console.error('Error getting current user:', error);
     return null;

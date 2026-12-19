@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
+import { ADMIN_ALWAYS_AVAILABLE } from "@/lib/admin-access";
 
 interface User {
   id: string;
@@ -16,6 +17,10 @@ export default function Header() {
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   useEffect(() => {
+    if (ADMIN_ALWAYS_AVAILABLE) {
+      setLoading(false);
+      return;
+    }
     fetchUser();
   }, []);
 
@@ -93,6 +98,15 @@ export default function Header() {
           <li>
             <Link href="/contact" className="text-text-secondary transition-colors hover:text-star-cyan">
               Contacto
+            </Link>
+          </li>
+          <li>
+            <Link
+              href="/admin"
+              className="rounded-lg border px-3 py-1.5 text-sm font-medium text-star-cyan transition-colors hover:bg-space-secondary"
+              style={{ borderColor: 'var(--border-glow)' }}
+            >
+              Admin
             </Link>
           </li>
           <li>

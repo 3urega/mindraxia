@@ -1,0 +1,117 @@
+# Visión del nuevo editor de Mindraxia
+
+**Estado:** Especificación funcional  
+**Documento relacionado:** [`docs/vision.md`](vision.md) (sección 7)  
+**Harness:** [`docs/harness.md`](harness.md)  
+**Idioma:** Español
+
+Este documento recoge las decisiones de producto del editor. Desarrolla la visión fundacional; no la sustituye. La implementación debe partir del editor y del renderer actuales, según [`docs/harness.md`](harness.md).
+
+---
+
+## 1. Propósito
+
+El editor debe ser el principal instrumento para desarrollar y construir conocimiento dentro de Mindraxia.
+
+No debe comportarse como un formulario tradicional de edición de artículos ni como un editor Markdown convencional.
+
+Debe ofrecer una experiencia de escritura natural, visual y continua, manteniendo el control completo del autor sobre el contenido original.
+
+## 2. Filosofía de edición
+
+El editor seguirá tres principios fundamentales:
+
+- **Control del contenido:** Markdown y LaTeX continúan siendo la fuente de verdad. El autor conserva el control sobre la sintaxis y las expresiones matemáticas.
+- **Visualización continua:** el documento se presenta normalmente renderizado, con una apariencia próxima a su publicación definitiva.
+- **Edición contextual:** el autor puede seleccionar cualquier elemento y acceder a su contenido original para modificarlo.
+
+La experiencia será WYSIWYG con edición contextual del código fuente.
+
+## 3. Experiencia de escritura
+
+El documento se mostrará como un artículo terminado:
+
+- Los párrafos aparecerán renderizados.
+- Las ecuaciones se visualizarán mediante KaTeX.
+- Los teoremas, definiciones y demostraciones tendrán su presentación definitiva.
+- Las referencias aparecerán como enlaces.
+- Los gráficos, imágenes y elementos interactivos se visualizarán directamente.
+
+Al seleccionar un elemento, se podrá acceder a su edición específica.
+
+### Edición contextual por tipo de elemento
+
+| Elemento     | Comportamiento                       |
+| ------------ | ------------------------------------ |
+| Párrafo      | Edición de texto y Markdown          |
+| Título       | Edición del texto y nivel            |
+| Ecuación     | Edición directa del LaTeX original   |
+| Definición   | Edición del bloque Markdown          |
+| Teorema      | Edición del bloque Markdown          |
+| Demostración | Edición del bloque Markdown          |
+| Imagen       | Propiedades y edición de su sintaxis |
+| Gráfico      | Edición de configuración y datos     |
+| Referencia   | Consulta y modificación del destino  |
+| Desplegable  | Edición de su contenido              |
+
+El sistema debe preservar el contenido original y evitar reconstrucciones innecesarias del documento.
+
+## 4. Edición avanzada
+
+Debe existir un modo de edición del documento completo en Markdown.
+
+Este modo permitirá trabajar directamente con todas las estructuras, expresiones matemáticas y referencias.
+
+La edición contextual y la edición avanzada modificarán el mismo contenido y deberán permanecer sincronizadas.
+
+## 5. Herramientas contextuales
+
+Las herramientas aparecerán según el elemento seleccionado y el contexto de escritura.
+
+Se contempla:
+
+- Barra contextual de formato.
+- Menú de inserción mediante `/`.
+- Inserción de ecuaciones, definiciones, teoremas y demostraciones.
+- Selector de referencias.
+- Navegador de anclas.
+- Inserción de imágenes.
+- Herramientas para gráficos y GeoGebra.
+- Consulta de documentos y entidades relacionadas.
+
+No se pretende reproducir todas estas herramientas en una barra permanente.
+
+## 6. Relación con el conocimiento multidimensional
+
+El editor debe evolucionar para permitir crear exploraciones y digresiones desde cualquier punto del documento.
+
+Debe facilitar:
+
+- Crear una digresión desde un párrafo, concepto o entidad científica.
+- Consultar y reutilizar contenido existente.
+- Crear referencias e incrustaciones.
+- Navegar entre el documento de origen y sus exploraciones.
+- Componer nuevos documentos a partir de contenido previamente desarrollado.
+
+Estas capacidades deben integrarse progresivamente, respetando la arquitectura existente.
+
+## 7. Arquitectura y tecnología
+
+La implementación debe partir del editor y renderer actuales.
+
+Orientaciones iniciales:
+
+- Evaluar CodeMirror 6 para edición contextual y avanzada.
+- Mantener Markdown como fuente de verdad.
+- Mantener KaTeX para matemáticas.
+- Reutilizar MarkdownRenderer como motor de presentación.
+- Incorporar un mecanismo de parsing que permita identificar bloques y sus rangos exactos de origen.
+- Preservar el sistema actual de anclas, referencias y sincronización con PostgreSQL.
+
+No se autoriza la sustitución del modelo de contenido ni del renderer sin una justificación técnica específica.
+
+## 8. Criterio de aceptación
+
+El nuevo editor debe permitir escribir y consultar un documento en su presentación final, entrar en el código original de cualquier elemento para modificarlo y continuar trabajando sin perder el contexto.
+
+La experiencia debe ser adecuada tanto para artículos convencionales como para desarrollos científicos extensos, con fórmulas y demostraciones matemáticas complejas.
