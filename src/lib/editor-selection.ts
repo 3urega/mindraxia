@@ -1,5 +1,22 @@
+import type { DocumentBlock, DocumentBlockType } from './document-blocks';
+
+const CONTAINER_BLOCK_TYPES = new Set<DocumentBlockType>([
+  'definition',
+  'theorem',
+  'proof',
+  'expandable',
+]);
+
 const INTERACTIVE_ANCESTOR_SELECTOR =
   'a[href], button, input, textarea, select, label, [role="button"], .js-plotly-plot, .plotly';
+
+/** Hosts canónicos: anclas y encabezados de sección. No repetir id en párrafos hijos ni en markdown anidado. */
+export function canAttachDomBlockMarker(block?: Pick<DocumentBlock, 'type'>): boolean {
+  if (!block) return false;
+  if (CONTAINER_BLOCK_TYPES.has(block.type)) return false;
+  if (block.type === 'section') return false;
+  return true;
+}
 
 export function shouldIgnoreEditorSelection(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return true;

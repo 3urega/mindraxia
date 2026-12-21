@@ -711,6 +711,8 @@ El plan principal debe mantenerse actualizado.
 
 **B01 — Auditoría:** Done. Conclusiones aprobadas y evidencias en [`docs/editor-audit.md`](editor-audit.md).
 
-**B02 — Fundamentos:** In Review. B02-07 implementado (correspondencia tipada, identidad de sesión, pruebas de integridad, documentación del segmentador, validez contextual). Pendiente validación para cerrar B02. Detalle en [`docs/editor-issues/B02-foundations.md`](editor-issues/B02-foundations.md) y [`docs/editor-architecture.md`](editor-architecture.md).
+**B02 — Fundamentos:** Done. Detalle en [`docs/editor-issues/B02-foundations.md`](editor-issues/B02-foundations.md).
 
-**B03 — Shell visual:** In Review. Ruta `/admin/posts/[id]/visual`, componentes en `src/components/editor/`. Detalle en [`docs/editor-issues/B03-visual-editor.md`](editor-issues/B03-visual-editor.md).
+**B03 — Shell visual:** Done. Ruta `/admin/posts/[id]/visual`. Detalle en [`docs/editor-issues/B03-visual-editor.md`](editor-issues/B03-visual-editor.md).
+
+**B04 — Edición contextual:** In Review. B04-11 + B04-03 (ecuaciones, doble clic). Detalle en [`docs/editor-issues/B04-contextual-editing.md`](editor-issues/B04-contextual-editing.md).

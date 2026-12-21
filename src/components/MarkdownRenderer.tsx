@@ -52,7 +52,8 @@ import ExpandableSection from './ExpandableSection';
 import PlotlyDiagram from './PlotlyDiagram';
 import PlotlyAnchor from './PlotlyAnchor';
 import { findBlockForAstPosition, type DocumentModel } from '@/lib/document-blocks';
-import type { EditorAnchorBlockIds } from '@/lib/editor-selection';
+import { canAttachDomBlockMarker, type EditorAnchorBlockIds } from '@/lib/editor-selection';
+import { EditorDomMarkersProvider, useEditorDomMarkersEnabled } from '@/components/editor/EditorDomMarkersContext';
 
 interface MarkdownRendererProps {
   content: string;
@@ -77,6 +78,7 @@ export default function MarkdownRenderer({
   editorAnchorBlockIds,
   selectedBlockId = null,
 }: MarkdownRendererProps) {
+  const domMarkersEnabled = useEditorDomMarkersEnabled();
   const [fontSize, setFontSize] = useState<FontSize>('normal');
   const [fontFamily, setFontFamily] = useState<FontFamily>('sans-serif');
   
@@ -214,7 +216,7 @@ export default function MarkdownRenderer({
 
   const addEditorBlockAttributes = useCallback(
     (blockId: string | undefined, props: Record<string, unknown> = {}) => {
-      if (!editorMode || !blockId) return props;
+      if (!editorMode || !blockId || !domMarkersEnabled) return props;
       const selected = selectedBlockId === blockId;
       const className = [props.className as string | undefined, selected ? 'mindraxia-block-selected' : '']
         .filter(Boolean)
@@ -225,7 +227,7 @@ export default function MarkdownRenderer({
         ...(className ? { className } : {}),
       };
     },
-    [editorMode, selectedBlockId]
+    [editorMode, selectedBlockId, domMarkersEnabled]
   );
   
   // Crear mapas de referencias para acceso rápido durante el renderizado
@@ -327,8 +329,9 @@ export default function MarkdownRenderer({
             
             // Agregar data attributes para mapeo de líneas
             const lineProps = addLineAttributes(`## ${titleText}`, props);
-            const sectionBlockId = id ? editorAnchorBlockIds?.section[id] : undefined;
-            
+            const sectionBlockId =
+              domMarkersEnabled && id ? editorAnchorBlockIds?.section[id] : undefined;
+
             return (
               <h2
                 id={id}
@@ -353,8 +356,9 @@ export default function MarkdownRenderer({
             
             // Agregar data attributes para mapeo de líneas
             const lineProps = addLineAttributes(`### ${titleText}`, props);
-            const sectionBlockId = id ? editorAnchorBlockIds?.section[id] : undefined;
-            
+            const sectionBlockId =
+              domMarkersEnabled && id ? editorAnchorBlockIds?.section[id] : undefined;
+
             return (
               <h3
                 id={id}
@@ -573,10 +577,15 @@ export default function MarkdownRenderer({
             };
             
             // Si hay referencias embebidas, usar div en lugar de p (porque los divs no pueden estar dentro de p)
+            const paragraphDomBlockId =
+              domMarkersEnabled && canAttachDomBlockMarker(paragraphBlock)
+                ? paragraphBlock?.id
+                : undefined;
+
             if (hasEmbeddedRef) {
               return (
                 <div
-                  {...addEditorBlockAttributes(paragraphBlock?.id, {
+                  {...addEditorBlockAttributes(paragraphDomBlockId, {
                     className: 'text-text-secondary mb-4 leading-relaxed',
                     style: commonStyles,
                     ...lineProps,
@@ -586,10 +595,10 @@ export default function MarkdownRenderer({
                 </div>
               );
             }
-            
+
             return (
               <p
-                {...addEditorBlockAttributes(paragraphBlock?.id, {
+                {...addEditorBlockAttributes(paragraphDomBlockId, {
                   className: 'text-text-secondary mb-4 leading-relaxed',
                   style: commonStyles,
                   ...lineProps,
@@ -802,50 +811,51 @@ export default function MarkdownRenderer({
                   editorBlockId={editorAnchorBlockIds?.def[anchorId]}
                   isSelected={selectedBlockId === editorAnchorBlockIds?.def[anchorId]}
                 >
-                  <div
-                    style={{
-                      wordWrap: 'break-word',
-                      overflowWrap: 'break-word',
-                      wordBreak: 'break-word',
-                      whiteSpace: 'normal',
-                      maxWidth: '100%',
-                      overflowX: 'hidden',
-                    }}
-                  >
-                    <ReactMarkdown
-                      remarkPlugins={[remarkMath, remarkGfm]}
-                      rehypePlugins={[[rehypeKatex, { 
-                        throwOnError: false,
-                        strict: false,
-                      }]]}
-                      components={{
-                        ...markdownComponents,
-                        code: ({ node, inline, className, children, ...props }: any) => {
-                          if (inline) {
+                  <EditorDomMarkersProvider enabled={false}>
+                    <div
+                      style={{
+                        wordWrap: 'break-word',
+                        overflowWrap: 'break-word',
+                        wordBreak: 'break-word',
+                        whiteSpace: 'normal',
+                        maxWidth: '100%',
+                        overflowX: 'hidden',
+                      }}
+                    >
+                      <ReactMarkdown
+                        remarkPlugins={[remarkMath, remarkGfm]}
+                        rehypePlugins={[[rehypeKatex, {
+                          throwOnError: false,
+                          strict: false,
+                        }]]}
+                        components={{
+                          ...markdownComponents,
+                          code: ({ node, inline, className, children, ...props }: any) => {
+                            if (inline) {
+                              return (
+                                <code
+                                  className="px-2 py-1 rounded bg-space-primary text-star-cyan text-sm font-mono"
+                                  {...props}
+                                >
+                                  {children}
+                                </code>
+                              );
+                            }
                             return (
                               <code
-                                className="px-2 py-1 rounded bg-space-primary text-star-cyan text-sm font-mono"
+                                className="block p-4 rounded-lg bg-space-primary text-text-secondary text-sm font-mono overflow-x-auto mb-4"
                                 {...props}
                               >
                                 {children}
                               </code>
                             );
-                          }
-                          // Para bloques de código dentro de definiciones, usar el estilo normal
-                          return (
-                            <code
-                              className="block p-4 rounded-lg bg-space-primary text-text-secondary text-sm font-mono overflow-x-auto mb-4"
-                              {...props}
-                            >
-                              {children}
-                            </code>
-                          );
-                        },
-                      }}
-                    >
-                      {definitionContent}
-                    </ReactMarkdown>
-                  </div>
+                          },
+                        }}
+                      >
+                        {definitionContent}
+                      </ReactMarkdown>
+                    </div>
+                  </EditorDomMarkersProvider>
                 </DefinitionAnchor>
               );
             }
@@ -890,50 +900,51 @@ export default function MarkdownRenderer({
                   editorBlockId={editorAnchorBlockIds?.thm[anchorId]}
                   isSelected={selectedBlockId === editorAnchorBlockIds?.thm[anchorId]}
                 >
-                  <div
-                    style={{
-                      wordWrap: 'break-word',
-                      overflowWrap: 'break-word',
-                      wordBreak: 'break-word',
-                      whiteSpace: 'normal',
-                      maxWidth: '100%',
-                      overflowX: 'hidden',
-                    }}
-                  >
-                    <ReactMarkdown
-                      remarkPlugins={[remarkMath, remarkGfm]}
-                      rehypePlugins={[[rehypeKatex, { 
-                        throwOnError: false,
-                        strict: false,
-                      }]]}
-                      components={{
-                        ...markdownComponents,
-                        code: ({ node, inline, className, children, ...props }: any) => {
-                          if (inline) {
+                  <EditorDomMarkersProvider enabled={false}>
+                    <div
+                      style={{
+                        wordWrap: 'break-word',
+                        overflowWrap: 'break-word',
+                        wordBreak: 'break-word',
+                        whiteSpace: 'normal',
+                        maxWidth: '100%',
+                        overflowX: 'hidden',
+                      }}
+                    >
+                      <ReactMarkdown
+                        remarkPlugins={[remarkMath, remarkGfm]}
+                        rehypePlugins={[[rehypeKatex, {
+                          throwOnError: false,
+                          strict: false,
+                        }]]}
+                        components={{
+                          ...markdownComponents,
+                          code: ({ node, inline, className, children, ...props }: any) => {
+                            if (inline) {
+                              return (
+                                <code
+                                  className="px-2 py-1 rounded bg-space-primary text-star-cyan text-sm font-mono"
+                                  {...props}
+                                >
+                                  {children}
+                                </code>
+                              );
+                            }
                             return (
                               <code
-                                className="px-2 py-1 rounded bg-space-primary text-star-cyan text-sm font-mono"
+                                className="block p-4 rounded-lg bg-space-primary text-text-secondary text-sm font-mono overflow-x-auto mb-4"
                                 {...props}
                               >
                                 {children}
                               </code>
                             );
-                          }
-                          // Para bloques de código dentro de teoremas, usar el estilo normal
-                          return (
-                            <code
-                              className="block p-4 rounded-lg bg-space-primary text-text-secondary text-sm font-mono overflow-x-auto mb-4"
-                              {...props}
-                            >
-                              {children}
-                            </code>
-                          );
-                        },
-                      }}
-                    >
-                      {theoremContent}
-                    </ReactMarkdown>
-                  </div>
+                          },
+                        }}
+                      >
+                        {theoremContent}
+                      </ReactMarkdown>
+                    </div>
+                  </EditorDomMarkersProvider>
                 </TheoremAnchor>
               );
             }
@@ -978,50 +989,51 @@ export default function MarkdownRenderer({
                   editorBlockId={editorAnchorBlockIds?.prf[anchorId]}
                   isSelected={selectedBlockId === editorAnchorBlockIds?.prf[anchorId]}
                 >
-                  <div
-                    style={{
-                      wordWrap: 'break-word',
-                      overflowWrap: 'break-word',
-                      wordBreak: 'break-word',
-                      whiteSpace: 'normal',
-                      maxWidth: '100%',
-                      overflowX: 'hidden',
-                    }}
-                  >
-                    <ReactMarkdown
-                      remarkPlugins={[remarkMath, remarkGfm]}
-                      rehypePlugins={[[rehypeKatex, { 
-                        throwOnError: false,
-                        strict: false,
-                      }]]}
-                      components={{
-                        ...markdownComponents,
-                        code: ({ node, inline, className, children, ...props }: any) => {
-                          if (inline) {
+                  <EditorDomMarkersProvider enabled={false}>
+                    <div
+                      style={{
+                        wordWrap: 'break-word',
+                        overflowWrap: 'break-word',
+                        wordBreak: 'break-word',
+                        whiteSpace: 'normal',
+                        maxWidth: '100%',
+                        overflowX: 'hidden',
+                      }}
+                    >
+                      <ReactMarkdown
+                        remarkPlugins={[remarkMath, remarkGfm]}
+                        rehypePlugins={[[rehypeKatex, {
+                          throwOnError: false,
+                          strict: false,
+                        }]]}
+                        components={{
+                          ...markdownComponents,
+                          code: ({ node, inline, className, children, ...props }: any) => {
+                            if (inline) {
+                              return (
+                                <code
+                                  className="px-2 py-1 rounded bg-space-primary text-star-cyan text-sm font-mono"
+                                  {...props}
+                                >
+                                  {children}
+                                </code>
+                              );
+                            }
                             return (
                               <code
-                                className="px-2 py-1 rounded bg-space-primary text-star-cyan text-sm font-mono"
+                                className="block p-4 rounded-lg bg-space-primary text-text-secondary text-sm font-mono overflow-x-auto mb-4"
                                 {...props}
                               >
                                 {children}
                               </code>
                             );
-                          }
-                          // Para bloques de código dentro de demostraciones, usar el estilo normal
-                          return (
-                            <code
-                              className="block p-4 rounded-lg bg-space-primary text-text-secondary text-sm font-mono overflow-x-auto mb-4"
-                              {...props}
-                            >
-                              {children}
-                            </code>
-                          );
-                        },
-                      }}
-                    >
-                      {proofContent}
-                    </ReactMarkdown>
-                  </div>
+                          },
+                        }}
+                      >
+                        {proofContent}
+                      </ReactMarkdown>
+                    </div>
+                  </EditorDomMarkersProvider>
                 </ProofAnchor>
               );
             }
@@ -1053,50 +1065,51 @@ export default function MarkdownRenderer({
               
               return (
                 <ExpandableSection id={sectionId} title={title}>
-                  <div
-                    style={{
-                      wordWrap: 'break-word',
-                      overflowWrap: 'break-word',
-                      wordBreak: 'break-word',
-                      whiteSpace: 'normal',
-                      maxWidth: '100%',
-                      overflowX: 'hidden',
-                    }}
-                  >
-                    <ReactMarkdown
-                      remarkPlugins={[remarkMath, remarkGfm]}
-                      rehypePlugins={[[rehypeKatex, { 
-                        throwOnError: false,
-                        strict: false,
-                      }]]}
-                      components={{
-                        ...markdownComponents,
-                        code: ({ node, inline, className, children, ...props }: any) => {
-                          if (inline) {
+                  <EditorDomMarkersProvider enabled={false}>
+                    <div
+                      style={{
+                        wordWrap: 'break-word',
+                        overflowWrap: 'break-word',
+                        wordBreak: 'break-word',
+                        whiteSpace: 'normal',
+                        maxWidth: '100%',
+                        overflowX: 'hidden',
+                      }}
+                    >
+                      <ReactMarkdown
+                        remarkPlugins={[remarkMath, remarkGfm]}
+                        rehypePlugins={[[rehypeKatex, {
+                          throwOnError: false,
+                          strict: false,
+                        }]]}
+                        components={{
+                          ...markdownComponents,
+                          code: ({ node, inline, className, children, ...props }: any) => {
+                            if (inline) {
+                              return (
+                                <code
+                                  className="px-2 py-1 rounded bg-space-primary text-star-cyan text-sm font-mono"
+                                  {...props}
+                                >
+                                  {children}
+                                </code>
+                              );
+                            }
                             return (
                               <code
-                                className="px-2 py-1 rounded bg-space-primary text-star-cyan text-sm font-mono"
+                                className="block p-4 rounded-lg bg-space-primary text-text-secondary text-sm font-mono overflow-x-auto mb-4"
                                 {...props}
                               >
                                 {children}
                               </code>
                             );
-                          }
-                          // Para bloques de código dentro de secciones expandibles, usar el estilo normal
-                          return (
-                            <code
-                              className="block p-4 rounded-lg bg-space-primary text-text-secondary text-sm font-mono overflow-x-auto mb-4"
-                              {...props}
-                            >
-                              {children}
-                            </code>
-                          );
-                        },
-                      }}
-                    >
-                      {sectionContent}
-                    </ReactMarkdown>
-                  </div>
+                          },
+                        }}
+                      >
+                        {sectionContent}
+                      </ReactMarkdown>
+                    </div>
+                  </EditorDomMarkersProvider>
                 </ExpandableSection>
               );
             }

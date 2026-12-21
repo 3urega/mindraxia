@@ -27,9 +27,10 @@ export interface UsePostDocumentResult {
   saving: boolean;
   saveMessage: string;
   persistedContent: string;
+  persistedPublished: boolean;
   isDirty: boolean;
   reload: () => Promise<void>;
-  save: (options?: { redirectToList?: boolean }) => Promise<boolean>;
+  save: (options?: { redirectToList?: boolean; contentOverride?: string }) => Promise<boolean>;
 }
 
 export function usePostDocument(postId: string): UsePostDocumentResult {
@@ -86,11 +87,12 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
   }, [postId, loadPost]);
 
   const save = useCallback(
-    async (options?: { redirectToList?: boolean }) => {
+    async (options?: { redirectToList?: boolean; contentOverride?: string }) => {
       setError('');
       setSaveMessage('');
       setSaving(true);
       try {
+        const contentToSave = options?.contentOverride ?? content;
         if (!title || title.length < 3) {
           setError('El título debe tener al menos 3 caracteres');
           return false;
@@ -99,7 +101,7 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
           setError('El slug no es válido');
           return false;
         }
-        if (!content || content.length < 10) {
+        if (!contentToSave || contentToSave.length < 10) {
           setError('El contenido debe tener al menos 10 caracteres');
           return false;
         }
@@ -116,7 +118,7 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
             title,
             slug,
             excerpt: post?.excerpt || undefined,
-            content,
+            content: contentToSave,
             tags: tagsArray,
             categoryIds,
             subcategoryIds,
@@ -130,13 +132,14 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
           return false;
         }
 
-        setPersistedContent(content);
+        setContent(contentToSave);
+        setPersistedContent(contentToSave);
         setPersistedPublished(published);
         setPost((prev) =>
           prev
             ? {
                 ...prev,
-                content: data.content ?? content,
+                content: data.content ?? contentToSave,
                 published: data.published ?? published,
               }
             : prev
@@ -172,6 +175,7 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
     saving,
     saveMessage,
     persistedContent,
+    persistedPublished,
     isDirty: content !== persistedContent || published !== persistedPublished,
     reload: loadPost,
     save,

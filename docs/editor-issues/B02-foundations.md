@@ -1,6 +1,6 @@
 # B02 — Fundamentos y arquitectura de edición
 
-**Estado del bloque:** In Review  
+**Estado del bloque:** Done  
 **Dependencias:** B01 cerrado  
 **Plan:** [`docs/editor-implementation-plan.md`](../editor-implementation-plan.md)
 
@@ -178,6 +178,6 @@ Ninguna selección apunta a un bloque inexistente. Ningún rango se presenta com
 
 ## Estado
 
-**B02:** In Review.  
-**B02-07:** Implementado (`pnpm test`: 23/23). Pendiente de revisión de evidencias para cerrar B02.  
-**B03:** Not started.
+**B02:** Done.  
+**B02-07:** Cerrado con `pnpm test` 26/26 y shell B03 consumiendo `document-session` / `identifyDocumentBlocks`.  
+**B03:** Done — ver [`B03-visual-editor.md`](B03-visual-editor.md).

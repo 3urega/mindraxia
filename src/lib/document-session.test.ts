@@ -58,6 +58,22 @@ describe('document-session', () => {
     assert.equal(session.getState().previewStatus, 'incomplete');
   });
 
+  it('openEdit en ecuación ancla usa el fragmento source original y apply solo sustituye el bloque', () => {
+    const markdown = 'Intro\n\n$${#eq:prueba|descripción: demo}\ne^{x}\n$$\n\nFin';
+    const session = createDocumentSession(markdown);
+    const block = session.getState().model.blocks.find((b) => b.id === 'equation:prueba');
+    assert.ok(block);
+    assert.ok(block!.source.includes('#eq:prueba'));
+    session.openEdit(block!.id);
+    const pending = session.getState().pending;
+    assert.equal(pending?.draft, block!.source);
+    session.updateDraft(block!.source.replace('e^{x}', 'e^{x}+1'));
+    session.apply();
+    assert.match(session.getState().markdown, /e\^\{x\}\+1/);
+    assert.match(session.getState().markdown, /#eq:prueba/);
+    assert.doesNotMatch(session.getState().markdown, /e\^\{x\}\n/);
+  });
+
   it('no cambia de selección mientras hay cambios pendientes', () => {
     const session = createDocumentSession('Uno\n\nDos');
     const paragraphs = session.getState().model.blocks.filter((block) => block.type === 'paragraph');

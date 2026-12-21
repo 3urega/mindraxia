@@ -40,6 +40,8 @@ interface Post {
 interface PostsResponse {
   posts: Post[];
   count: number;
+  error?: string;
+  message?: string;
 }
 
 interface OrganizedData {

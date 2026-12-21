@@ -50,7 +50,7 @@ export default function EditorHeader({
         <span className="truncate font-mono text-xs text-text-muted">/{slug}</span>
       </div>
 
-      <motionStatus dirty={isDirty} label={statusLabel} />
+      <MotionStatus dirty={isDirty} label={statusLabel} />
 
       <label className="flex items-center gap-2 text-sm text-text-secondary">
         <input
@@ -108,7 +108,7 @@ export default function EditorHeader({
   );
 }
 
-function motionStatus({ dirty, label }: { dirty: boolean; label: string }) {
+function MotionStatus({ dirty, label }: { dirty: boolean; label: string }) {
   return (
     <span
       className={`rounded-full px-3 py-1 text-xs font-medium ${

@@ -2,7 +2,8 @@
 
 import { useCallback, useState } from 'react';
 import MarkdownRendererWithExpandables from '@/components/MarkdownRendererWithExpandables';
-import { resolveBlockIdFromDomEvent } from '@/lib/editor-selection';
+import { findBlockById } from '@/lib/document-blocks';
+import { resolveBlockIdFromDomEvent, shouldIgnoreEditorSelection } from '@/lib/editor-selection';
 import { useEditorDocumentSession } from './DocumentSessionProvider';
 import type { Section } from '@/lib/section-anchors';
 
@@ -32,11 +33,25 @@ export default function EditorDocumentPane({
     [session, refresh]
   );
 
+  const handleDoubleClick = useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      if (shouldIgnoreEditorSelection(event.target)) return;
+      const blockId = resolveBlockIdFromDomEvent(event.target);
+      if (!blockId) return;
+      const block = findBlockById(state.model, blockId);
+      if (!block?.editable) return;
+      session.openEdit(blockId);
+      refresh();
+    },
+    [session, refresh, state.model]
+  );
+
   return (
     <div
       id="editor-document-scroll"
       className="flex-1 overflow-y-auto"
       onClick={handleClick}
+      onDoubleClick={handleDoubleClick}
     >
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
         <article

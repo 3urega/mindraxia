@@ -8,6 +8,8 @@ import EditorHeader from '@/components/editor/EditorHeader';
 import EditorDocumentPane from '@/components/editor/EditorDocumentPane';
 import EditorSidePanel from '@/components/editor/EditorSidePanel';
 import VisualEditorShell from '@/components/editor/VisualEditorShell';
+import ContextualEditOverlay from '@/components/editor/ContextualEditOverlay';
+import { findBlockById } from '@/lib/document-blocks';
 import type { Section } from '@/lib/section-anchors';
 
 export default function VisualEditorPage() {
@@ -16,10 +18,6 @@ export default function VisualEditorPage() {
   const postDoc = usePostDocument(postId);
   const [sections, setSections] = useState<Section[]>([]);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
-
-  const handleSave = useCallback(async () => {
-    await postDoc.save();
-  }, [postDoc]);
 
   if (postDoc.loading) {
     return <p className="py-12 text-center text-text-secondary">Cargando editor visual…</p>;
@@ -40,7 +38,6 @@ export default function VisualEditorPage() {
         postDoc={postDoc}
         sections={sections}
         setSections={setSections}
-        onSave={handleSave}
         mobilePanelOpen={mobilePanelOpen}
         onMobilePanelOpen={() => setMobilePanelOpen(true)}
         onMobilePanelClose={() => setMobilePanelOpen(false)}
@@ -54,7 +51,6 @@ function VisualEditorContent({
   postDoc,
   sections,
   setSections,
-  onSave,
   mobilePanelOpen,
   onMobilePanelOpen,
   onMobilePanelClose,
@@ -63,7 +59,6 @@ function VisualEditorContent({
   postDoc: ReturnType<typeof usePostDocument>;
   sections: Section[];
   setSections: (sections: Section[]) => void;
-  onSave: () => void;
   mobilePanelOpen: boolean;
   onMobilePanelOpen: () => void;
   onMobilePanelClose: () => void;
@@ -78,6 +73,37 @@ function VisualEditorContent({
     [session, refresh]
   );
 
+  const handleApplyEdit = useCallback(() => {
+    session.apply();
+    refresh();
+    postDoc.setContent(session.getState().markdown);
+  }, [session, refresh, postDoc]);
+
+  const handleCancelEdit = useCallback(() => {
+    session.cancel();
+    refresh();
+  }, [session, refresh]);
+
+  const handleDraftChange = useCallback(
+    (draft: string) => {
+      session.updateDraft(draft);
+      refresh();
+    },
+    [session, refresh]
+  );
+
+  const pending = state.pending;
+  const pendingBlock = pending ? findBlockById(state.model, pending.blockId) : undefined;
+
+  const isDirty =
+    state.markdown !== postDoc.persistedContent ||
+    postDoc.published !== postDoc.persistedPublished;
+
+  const handleSave = useCallback(async () => {
+    const md = session.getState().markdown;
+    await postDoc.save({ contentOverride: md });
+  }, [session, postDoc]);
+
   const sidePanel = (
     <EditorSidePanel
       sections={sections}
@@ -90,6 +116,7 @@ function VisualEditorContent({
   );
 
   return (
+    <>
     <VisualEditorShell
       header={null}
       renderHeader={() => (
@@ -99,18 +126,18 @@ function VisualEditorContent({
           slug={postDoc.slug}
           published={postDoc.published}
           onPublishedChange={postDoc.setPublished}
-          isDirty={postDoc.isDirty}
+          isDirty={isDirty}
           saving={postDoc.saving}
           saveMessage={postDoc.saveMessage}
           error={postDoc.error}
-          onSave={onSave}
+          onSave={() => void handleSave()}
           onTogglePanel={onMobilePanelOpen}
           panelOpen={mobilePanelOpen}
         />
       )}
       documentPane={
         <EditorDocumentPane
-          content={postDoc.content}
+          content={state.markdown}
           currentSlug={postDoc.slug}
           selectedId={state.selectedId}
           onSectionsChange={setSections}
@@ -121,5 +148,16 @@ function VisualEditorContent({
       onMobilePanelOpen={onMobilePanelOpen}
       onMobilePanelClose={onMobilePanelClose}
     />
+    {pending && pendingBlock && (
+      <ContextualEditOverlay
+        blockType={pendingBlock.type}
+        draft={pending.draft}
+        previewStatus={state.previewStatus}
+        onDraftChange={handleDraftChange}
+        onApply={handleApplyEdit}
+        onCancel={handleCancelEdit}
+      />
+    )}
+  </>
   );
 }
