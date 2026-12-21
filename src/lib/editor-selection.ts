@@ -75,6 +75,7 @@ export interface EditorAnchorBlockIds {
   def: Record<string, string>;
   thm: Record<string, string>;
   prf: Record<string, string>;
+  img: Record<string, string>;
   section: Record<string, string>;
 }
 
@@ -86,6 +87,7 @@ export function buildEditorAnchorBlockIds(
     def: {},
     thm: {},
     prf: {},
+    img: {},
     section: {},
   };
 
@@ -103,6 +105,9 @@ export function buildEditorAnchorBlockIds(
         break;
       case 'proof':
         result.prf[block.anchorId] = block.id;
+        break;
+      case 'image':
+        result.img[block.anchorId] = block.id;
         break;
       case 'section':
         result.section[block.anchorId] = block.id;

@@ -6,12 +6,18 @@ interface ExpandableSectionProps {
   id: string;
   title: string;
   children: React.ReactNode;
+  editorBlockId?: string;
+  isSelected?: boolean;
+  onEditorActivateBlock?: (blockId: string) => void;
 }
 
 export default function ExpandableSection({
   id,
   title,
   children,
+  editorBlockId,
+  isSelected = false,
+  onEditorActivateBlock,
 }: ExpandableSectionProps) {
   const [expanded, setExpanded] = useState(false);
 
@@ -33,9 +39,19 @@ export default function ExpandableSection({
     setExpanded(!expanded);
   };
 
+  const handleEditorActivate = (event: React.MouseEvent) => {
+    if (!editorBlockId || !onEditorActivateBlock) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onEditorActivateBlock(editorBlockId);
+  };
+
   return (
     <div
-      className="my-4 rounded-lg border"
+      id={id}
+      {...(editorBlockId ? { 'data-mindraxia-block-id': editorBlockId } : {})}
+      onDoubleClick={handleEditorActivate}
+      className={`my-4 rounded-lg border ${isSelected ? 'mindraxia-block-selected' : ''}`}
       style={{
         borderColor: 'var(--border-glow)',
         backgroundColor: 'rgba(26, 26, 46, 0.3)',
@@ -45,6 +61,7 @@ export default function ExpandableSection({
       <button
         type="button"
         onClick={toggleExpanded}
+        onDoubleClick={handleEditorActivate}
         className="w-full flex items-center justify-between p-4 text-left transition-colors hover:bg-surface-secondary/50"
       >
         <span className="text-lg font-semibold text-text-primary">{title}</span>

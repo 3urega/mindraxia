@@ -17,6 +17,7 @@ import {
   parseEditableBlock,
   serializeEditableBlock,
 } from './editor-block-compose';
+import { extractImageAnchors } from './image-anchors';
 
 export type { EditableBlockFields } from './editor-block-compose';
 
@@ -48,7 +49,9 @@ export interface DocumentSession {
   select: (blockId: string | null) => DocumentSessionState;
   openEdit: (blockId?: string) => DocumentSessionState;
   updateDraft: (draft: string) => DocumentSessionState;
-  updateEditFields: (partial: Partial<Pick<EditableBlockFields, 'anchorIdRaw' | 'description' | 'body'>>) => DocumentSessionState;
+  updateEditFields: (
+    partial: Partial<Pick<EditableBlockFields, 'anchorIdRaw' | 'description' | 'body' | 'altText'>>
+  ) => DocumentSessionState;
   apply: () => DocumentSessionState;
   cancel: () => DocumentSessionState;
   replaceBlock: (blockId: string, nextSource: string) => DocumentSessionState;
@@ -123,6 +126,16 @@ export function previewDraftForBlock(blockType: DocumentBlockType, draft: string
   }
   if (blockType === 'paragraph' || blockType === 'heading') {
     return classifyDraft(draft).previewStatus;
+  }
+  if (blockType === 'expandable') {
+    const trimmed = draft.trim();
+    if (!/^:::expand\{[^}]+\}[\s\S]*:::$/.test(trimmed)) return 'incomplete';
+    return 'valid';
+  }
+  if (blockType === 'image') {
+    const anchors = extractImageAnchors(draft);
+    if (anchors.length !== 1 || !anchors[0].imageUrl.trim()) return 'incomplete';
+    return 'valid';
   }
   return 'valid';
 }

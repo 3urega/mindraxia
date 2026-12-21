@@ -171,6 +171,7 @@ function VisualEditorContent({
         draft={pending.draft}
         editFields={pending.editFields}
         previewStatus={state.previewStatus}
+        postId={postId}
         onDraftChange={handleDraftChange}
         onEditFieldsChange={handleEditFieldsChange}
         onApply={handleApplyEdit}

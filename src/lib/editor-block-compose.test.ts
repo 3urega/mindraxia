@@ -52,6 +52,41 @@ describe('editor-block-compose', () => {
     assert.equal(serializeEditableBlock(fields), source);
   });
 
+  it('round-trip imagen ancla con descripción y alt con paréntesis', () => {
+    const source =
+      '![Figura (vista lateral)](/uploads/posts/x/diag.svg){#img:diagrama|descripción: Diagrama de flujo}';
+    const fields = parseEditableBlock(source, 'image');
+    assert.ok(fields);
+    assert.equal(fields.kind, 'image');
+    assert.equal(fields.anchorIdRaw, 'diagrama');
+    assert.equal(fields.description, 'Diagrama de flujo');
+    assert.equal(fields.altText, 'Figura (vista lateral)');
+    const again = serializeEditableBlock(fields);
+    const reparsed = parseEditableBlock(again, 'image');
+    assert.ok(reparsed);
+    assert.equal(normalize(reparsed), normalize(fields!));
+  });
+
+  it('round-trip imagen sin descripción', () => {
+    const source = '![alt](/img.png){#img:fig1}';
+    const fields = parseEditableBlock(source, 'image');
+    assert.ok(fields);
+    assert.equal(serializeEditableBlock(fields), source);
+  });
+
+  it('round-trip desplegable (título + cuerpo)', () => {
+    const source = ':::expand{Detalles técnicos}\nTexto con $x$ y **negrita**.\n:::';
+    const fields = parseEditableBlock(source, 'expandable');
+    assert.ok(fields);
+    assert.equal(fields.kind, 'expandable');
+    assert.equal(fields.description, 'Detalles técnicos');
+    assert.match(fields.body, /negrita/);
+    const again = serializeEditableBlock(fields);
+    const reparsed = parseEditableBlock(again, 'expandable');
+    assert.ok(reparsed);
+    assert.equal(normalize(reparsed), normalize(fields!));
+  });
+
   it('detecta cambio de ancla normalizada', () => {
     const fields = parseEditableBlock(
       ':::theorem{#thm:uno|descripción: U}\nTexto\n:::',
@@ -69,6 +104,7 @@ function normalize(f: {
   anchorIdRaw: string;
   description: string;
   body: string;
+  altText: string;
 }) {
-  return `${f.kind}|${f.anchorIdRaw}|${f.description}|${f.body.trim()}`;
+  return `${f.kind}|${f.anchorIdRaw}|${f.description}|${f.body.trim()}|${f.altText}`;
 }

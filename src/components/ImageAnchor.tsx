@@ -9,6 +9,9 @@ interface ImageAnchorProps {
   imageUrl: string;
   alt?: string;
   postSlug: string;
+  editorBlockId?: string;
+  isSelected?: boolean;
+  onEditorActivateBlock?: (blockId: string) => void;
 }
 
 export default function ImageAnchor({
@@ -17,6 +20,9 @@ export default function ImageAnchor({
   imageUrl,
   alt,
   postSlug,
+  editorBlockId,
+  isSelected = false,
+  onEditorActivateBlock,
 }: ImageAnchorProps) {
   const [copied, setCopied] = useState(false);
   const htmlId = `img-${anchorId}`;
@@ -33,13 +39,21 @@ export default function ImageAnchor({
     }
   };
 
+  const handleEditorActivate = (event: React.MouseEvent) => {
+    if (!editorBlockId || !onEditorActivateBlock) return;
+    event.stopPropagation();
+    onEditorActivateBlock(editorBlockId);
+  };
+
   // Detectar si es SVG
   const isSvg = imageUrl.toLowerCase().endsWith('.svg') || imageUrl.includes('image/svg+xml');
 
   return (
     <figure
       id={htmlId}
-      className="group relative my-6"
+      {...(editorBlockId ? { 'data-mindraxia-block-id': editorBlockId } : {})}
+      onDoubleClick={handleEditorActivate}
+      className={`group relative my-6 ${isSelected ? 'mindraxia-block-selected rounded-lg' : ''}`}
     >
       <div className="relative w-full">
         {isSvg ? (

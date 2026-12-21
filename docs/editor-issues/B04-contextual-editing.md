@@ -31,8 +31,8 @@ Editar elementos renderizados desde la vista publicada. El documento renderizado
 | B04-06 | Editor de demostraciones | Done |
 | B04-01 | Editor contextual de párrafos | Proposed |
 | B04-02 | Editor contextual de títulos | Proposed |
-| B04-07 | Editor de desplegables | Proposed |
-| B04-08 | Edición de imágenes | Proposed |
+| B04-07 | Editor de desplegables | Done |
+| B04-08 | Edición de imágenes | Done |
 | B04-09 | Edición de gráficos | Proposed |
 | B04-10 | Edición de referencias | Proposed |
 | B04-12 | Edición por campos (sin envoltorio) | Done |
@@ -50,6 +50,17 @@ Editar elementos renderizados desde la vista publicada. El documento renderizado
 - Contenedores: ancla + título + cuerpo (prosa y `$$`); el sistema genera `:::…` o `$${#eq:…}` al aplicar.
 - Aviso si cambia el id de ancla (referencias `{{…}}` pueden quedar huérfanas).
 
+### B04-08 — Imágenes ancla
+
+- Doble clic en la figura → overlay ancho: ancla, título, texto alternativo, URL; botón **Subir o reemplazar** (`ImageUploader`).
+- Ensamblado `![alt](url){#img:…}` al aplicar; aviso si cambia el id (`{{img:…}}`).
+- `buildEditorAnchorBlockIds.img` + `ImageAnchor` con `data-mindraxia-block-id`.
+
+### B04-07 — Desplegables
+
+- Doble clic en el desplegable (cabecera o borde) → overlay ancho con **título** + **contenido** y vista previa (`:::expand{Título}…:::` ensamblado al aplicar).
+- Sin ancla; identidad de bloque por posición en el modelo (`expandable:block:@n`).
+
 ### B04-12 — Edición por campos (sin envoltorio)
 
 - **Archivos:** [`editor-block-compose.ts`](../../src/lib/editor-block-compose.ts), `document-session.ts` (`editFields`, `updateEditFields`), [`ContextualEditOverlay.tsx`](../../src/components/editor/ContextualEditOverlay.tsx).
@@ -61,9 +72,9 @@ Doble clic en una ecuación ancla → editar LaTeX del cuerpo; metadatos en inpu
 
 ## Criterio de cierre del bloque completo
 
-Los elementos principales se editan desde su representación renderizada. **Pendiente:** párrafos, títulos, desplegables, imágenes, gráficos, referencias (B04-01–02, B04-07–10).
+Los elementos principales se editan desde su representación renderizada. **Pendiente:** párrafos, títulos, gráficos, referencias (B04-01–02, B04-09–10).
 
 ## Validación
 
-- `pnpm test`: **34** tests (incl. `editor-block-compose`).
+- `pnpm test`: **37** tests (incl. round-trip imagen y desplegable).
 - Manual Taylor: Teorema 2 / Definición 1 — comprobar que no aparece `:::` en el textarea; cambiar título y cuerpo; Ecuación 1 — solo LaTeX en cuerpo; guardar y sync.

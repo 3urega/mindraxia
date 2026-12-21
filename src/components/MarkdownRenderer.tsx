@@ -1096,9 +1096,21 @@ export default function MarkdownRenderer({
               // Encontrar el índice de esta sección para generar el ID
               const sectionIndex = expandableSections.findIndex(s => s.title.trim() === title);
               const sectionId = expandableSectionIds[sectionIndex] || `expandable-${sectionIndex}-${title.replace(/\s+/g, '-').toLowerCase()}`;
-              
+              const expandableBlock =
+                editorMode && documentModel
+                  ? findBlockForAstPosition(documentModel, node?.position)
+                  : undefined;
+              const expandableEditorBlockId =
+                expandableBlock?.type === 'expandable' ? expandableBlock.id : undefined;
+
               return (
-                <ExpandableSection id={sectionId} title={title}>
+                <ExpandableSection
+                  id={sectionId}
+                  title={title}
+                  editorBlockId={expandableEditorBlockId}
+                  isSelected={selectedBlockId === expandableEditorBlockId}
+                  onEditorActivateBlock={onEditorActivateBlock}
+                >
                   <EditorDomMarkersProvider enabled={false}>
                     <div
                       style={{
@@ -1264,6 +1276,7 @@ export default function MarkdownRenderer({
               const imageAnchor = imageAnchorsMap.get(anchorId);
               
               if (imageAnchor) {
+                const imgBlockId = editorAnchorBlockIds?.img[anchorId];
                 return (
                   <ImageAnchor
                     anchorId={anchorId}
@@ -1271,6 +1284,9 @@ export default function MarkdownRenderer({
                     imageUrl={src || imageAnchor.imageUrl}
                     alt={alt || imageAnchor.altText}
                     postSlug={currentSlug}
+                    editorBlockId={imgBlockId}
+                    isSelected={selectedBlockId === imgBlockId}
+                    onEditorActivateBlock={onEditorActivateBlock}
                   />
                 );
               }

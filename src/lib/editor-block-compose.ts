@@ -7,13 +7,17 @@ import { extractAnchors, normalizeAnchorId } from './markdown-anchors';
 import { extractDefinitionAnchors } from './definition-anchors';
 import { extractTheoremAnchors } from './theorem-anchors';
 import { extractProofAnchors } from './proof-anchors';
+import { extractExpandableSections } from './expandable-anchors';
+import { extractImageAnchors } from './image-anchors';
 
 export type EditableBlockKind =
   | 'definition'
   | 'theorem'
   | 'proof'
   | 'equationAnchored'
-  | 'equationPlain';
+  | 'equationPlain'
+  | 'expandable'
+  | 'image';
 
 export interface EditableBlockFields {
   kind: EditableBlockKind;
@@ -21,8 +25,10 @@ export interface EditableBlockFields {
   anchorIdRaw: string;
   /** Título / descripción del bloque (campo descripción en markdown). */
   description: string;
-  /** Cuerpo: markdown interior o LaTeX sin delimitadores de ecuación ancla. */
+  /** Cuerpo: markdown interior, LaTeX sin delimitadores, o URL de imagen. */
   body: string;
+  /** Texto alternativo (solo imágenes ancla). */
+  altText: string;
   /** Ancla normalizada al abrir la edición (para aviso de cambio). */
   initialNormalizedAnchorId: string;
 }
@@ -65,6 +71,7 @@ function parseContainer(
     anchorIdRaw,
     description: anchor.description ?? '',
     body: anchor.content,
+    altText: '',
     initialNormalizedAnchorId: normalizeAnchorId(anchorIdRaw),
   };
 }
@@ -90,6 +97,7 @@ export function parseEditableBlock(
           anchorIdRaw,
           description: anchored.description ?? '',
           body: anchored.equation.trim(),
+          altText: '',
           initialNormalizedAnchorId: normalizeAnchorId(anchorIdRaw),
         };
       }
@@ -100,10 +108,35 @@ export function parseEditableBlock(
           anchorIdRaw: '',
           description: '',
           body: plain,
+          altText: '',
           initialNormalizedAnchorId: '',
         };
       }
       return null;
+    }
+    case 'expandable': {
+      const section = singleFullMatch(source, extractExpandableSections(source));
+      if (!section) return null;
+      return {
+        kind: 'expandable',
+        anchorIdRaw: '',
+        description: section.title,
+        body: section.content,
+        altText: '',
+        initialNormalizedAnchorId: '',
+      };
+    }
+    case 'image': {
+      const image = singleFullMatch(source, extractImageAnchors(source));
+      if (!image) return null;
+      return {
+        kind: 'image',
+        anchorIdRaw: image.anchorId,
+        description: image.description ?? '',
+        body: image.imageUrl,
+        altText: image.altText ?? '',
+        initialNormalizedAnchorId: normalizeAnchorId(image.anchorId),
+      };
     }
     default:
       return null;
@@ -120,7 +153,10 @@ function formatDescriptionSuffix(description: string): string {
 }
 
 export function serializeEditableBlock(fields: EditableBlockFields): string {
-  const anchorToken = fields.anchorIdRaw.trim();
+  const anchorToken =
+    fields.kind === 'image'
+      ? normalizeAnchorId(fields.anchorIdRaw.trim())
+      : fields.anchorIdRaw.trim();
 
   switch (fields.kind) {
     case 'definition':
@@ -138,12 +174,29 @@ export function serializeEditableBlock(fields: EditableBlockFields): string {
     }
     case 'equationPlain':
       return fields.body.trim();
+    case 'expandable': {
+      const title = fields.description.trim();
+      const body = fields.body.trim();
+      return body ? `:::expand{${title}}\n${body}\n:::` : `:::expand{${title}}\n:::`;
+    }
+    case 'image': {
+      const url = fields.body.trim();
+      const alt = fields.altText;
+      if (!anchorToken || !url) return fields.body;
+      return `![${alt}](${url}){#img:${anchorToken}${formatDescriptionSuffix(fields.description)}}`;
+    }
     default:
       return fields.body;
   }
 }
 
 export function anchorIdChanged(fields: EditableBlockFields): boolean {
-  if (fields.kind === 'equationPlain' || !fields.initialNormalizedAnchorId) return false;
+  if (
+    fields.kind === 'equationPlain' ||
+    fields.kind === 'expandable' ||
+    !fields.initialNormalizedAnchorId
+  ) {
+    return false;
+  }
   return normalizeAnchorId(fields.anchorIdRaw) !== fields.initialNormalizedAnchorId;
 }

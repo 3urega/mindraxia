@@ -12,10 +12,12 @@ describe('editor-selection', () => {
     const map = buildEditorAnchorBlockIds([
       { id: 'equation:uno', type: 'equation', anchorId: 'uno' },
       { id: 'definition:campo', type: 'definition', anchorId: 'campo' },
+      { id: 'image:diag', type: 'image', anchorId: 'diag' },
       { id: 'section:section-intro', type: 'section', anchorId: 'section-intro' },
     ]);
     assert.equal(map.eq.uno, 'equation:uno');
     assert.equal(map.def.campo, 'definition:campo');
+    assert.equal(map.img.diag, 'image:diag');
     assert.equal(map.section['section-intro'], 'section:section-intro');
   });
 
