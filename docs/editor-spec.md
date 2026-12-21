@@ -41,7 +41,7 @@ Al seleccionar un elemento, se podrá acceder a su edición específica.
 
 El propio documento renderizado es la interfaz de edición. Hacer clic sobre un elemento renderizado debe bastar para entrar en su edición contextual, sin buscar antes una opción en una barra de herramientas.
 
-En las ecuaciones, el clic abre el editor LaTeX con el fragmento original (delimitadores, identificadores, descripciones y metadatos). Durante la edición se previsualiza la fórmula. El autor aplica o cancela. Al aplicar, solo se actualiza ese fragmento. Está prohibido reconstruir el LaTeX a partir del HTML de KaTeX.
+En el **modo visual**, las ecuaciones ancla, definiciones, teoremas y demostraciones se editan por **campos** (ancla, título, cuerpo): el sistema ensambla la sintaxis Mindraxia (`:::…`, `#eq:`, etc.) al aplicar; el autor escribe prosa y fórmulas con `$$…$$` en el cuerpo sin cerrar bloques a mano. El overlay muestra **vista previa** (KaTeX en ecuaciones; `MarkdownRenderer` en contenedores científicos) mientras se edita. Está prohibido reconstruir el LaTeX a partir del HTML de KaTeX. El **modo avanzado** (Markdown completo) conserva la fuente cruda.
 
 Cada bloque editable conserva una correspondencia verificable con su posición en el Markdown original, para no perder identidad ni procedencia. Eso permitirá, más adelante, iniciar digresiones desde un elemento concreto.
 
@@ -51,10 +51,10 @@ Cada bloque editable conserva una correspondencia verificable con su posición e
 | ------------ | ------------------------------------ |
 | Párrafo      | Edición de texto y Markdown          |
 | Título       | Edición del texto y nivel            |
-| Ecuación     | Edición directa del LaTeX original   |
-| Definición   | Edición del bloque Markdown          |
-| Teorema      | Edición del bloque Markdown          |
-| Demostración | Edición del bloque Markdown          |
+| Ecuación     | Campos ancla/título + LaTeX (cuerpo) |
+| Definición   | Campos ancla/título + cuerpo Markdown |
+| Teorema      | Campos ancla/título + cuerpo Markdown |
+| Demostración | Campos ancla/título + cuerpo Markdown |
 | Imagen       | Propiedades y edición de su sintaxis |
 | Gráfico      | Edición de configuración y datos     |
 | Referencia   | Consulta y modificación del destino  |

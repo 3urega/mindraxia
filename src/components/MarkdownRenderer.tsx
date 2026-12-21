@@ -783,8 +783,12 @@ export default function MarkdownRenderer({
             
             // Procesar definiciones
             if (definitionAnchorMatch) {
-              const anchorId = definitionAnchorMatch[1];
-              const anchor = definitionAnchorsMap.get(anchorId);
+              const anchorId = definitionAnchorMatch[1].trim();
+              const normalizedAnchorId = normalizeAnchorId(anchorId);
+              const anchor =
+                definitionAnchorsMap.get(normalizedAnchorId) ?? definitionAnchorsMap.get(anchorId);
+              const defBlockId =
+                editorAnchorBlockIds?.def[normalizedAnchorId] ?? editorAnchorBlockIds?.def[anchorId];
               
               // El contenido del código es el markdown de la definición
               // Procesar children que puede ser string o array
@@ -809,17 +813,20 @@ export default function MarkdownRenderer({
               const slug = currentSlug || 'preview';
               
               // Si no hay anchor en el mapa, usar valores por defecto (para preview)
-              const number = anchor?.number || definitionAnchors.findIndex(d => d.anchorId === anchorId) + 1 || 1;
+              const number =
+                anchor?.number ||
+                definitionAnchors.findIndex((d) => d.anchorId === normalizedAnchorId) + 1 ||
+                1;
               const description = anchor?.description;
               
               return (
                 <DefinitionAnchor
-                  anchorId={anchorId}
+                  anchorId={normalizedAnchorId}
                   description={description}
                   number={number}
                   postSlug={slug}
-                  editorBlockId={editorAnchorBlockIds?.def[anchorId]}
-                  isSelected={selectedBlockId === editorAnchorBlockIds?.def[anchorId]}
+                  editorBlockId={defBlockId}
+                  isSelected={selectedBlockId === defBlockId}
                   onEditorActivateBlock={onEditorActivateBlock}
                 >
                   <EditorDomMarkersProvider enabled={false}>
@@ -873,8 +880,12 @@ export default function MarkdownRenderer({
             
             // Procesar teoremas
             if (theoremAnchorMatch) {
-              const anchorId = theoremAnchorMatch[1];
-              const anchor = theoremAnchorsMap.get(anchorId);
+              const anchorId = theoremAnchorMatch[1].trim();
+              const normalizedAnchorId = normalizeAnchorId(anchorId);
+              const anchor =
+                theoremAnchorsMap.get(normalizedAnchorId) ?? theoremAnchorsMap.get(anchorId);
+              const thmBlockId =
+                editorAnchorBlockIds?.thm[normalizedAnchorId] ?? editorAnchorBlockIds?.thm[anchorId];
               
               // El contenido del código es el markdown del teorema
               // Procesar children que puede ser string o array
@@ -899,17 +910,20 @@ export default function MarkdownRenderer({
               const slug = currentSlug || 'preview';
               
               // Si no hay anchor en el mapa, usar valores por defecto (para preview)
-              const number = anchor?.number || theoremAnchors.findIndex(t => t.anchorId === anchorId) + 1 || 1;
+              const number =
+                anchor?.number ||
+                theoremAnchors.findIndex((t) => t.anchorId === normalizedAnchorId) + 1 ||
+                1;
               const description = anchor?.description;
               
               return (
                 <TheoremAnchor
-                  anchorId={anchorId}
+                  anchorId={normalizedAnchorId}
                   description={description}
                   number={number}
                   postSlug={slug}
-                  editorBlockId={editorAnchorBlockIds?.thm[anchorId]}
-                  isSelected={selectedBlockId === editorAnchorBlockIds?.thm[anchorId]}
+                  editorBlockId={thmBlockId}
+                  isSelected={selectedBlockId === thmBlockId}
                   onEditorActivateBlock={onEditorActivateBlock}
                 >
                   <EditorDomMarkersProvider enabled={false}>
@@ -963,8 +977,12 @@ export default function MarkdownRenderer({
             
             // Procesar demostraciones
             if (proofAnchorMatch) {
-              const anchorId = proofAnchorMatch[1];
-              const anchor = proofAnchorsMap.get(anchorId);
+              const anchorId = proofAnchorMatch[1].trim();
+              const normalizedAnchorId = normalizeAnchorId(anchorId);
+              const anchor =
+                proofAnchorsMap.get(normalizedAnchorId) ?? proofAnchorsMap.get(anchorId);
+              const prfBlockId =
+                editorAnchorBlockIds?.prf[normalizedAnchorId] ?? editorAnchorBlockIds?.prf[anchorId];
               
               // El contenido del código es el markdown de la demostración
               // Procesar children que puede ser string o array
@@ -989,17 +1007,20 @@ export default function MarkdownRenderer({
               const slug = currentSlug || 'preview';
               
               // Si no hay anchor en el mapa, usar valores por defecto (para preview)
-              const number = anchor?.number || proofAnchors.findIndex(p => p.anchorId === anchorId) + 1 || 1;
+              const number =
+                anchor?.number ||
+                proofAnchors.findIndex((p) => p.anchorId === normalizedAnchorId) + 1 ||
+                1;
               const description = anchor?.description;
               
               return (
                 <ProofAnchor
-                  anchorId={anchorId}
+                  anchorId={normalizedAnchorId}
                   description={description}
                   number={number}
                   postSlug={slug}
-                  editorBlockId={editorAnchorBlockIds?.prf[anchorId]}
-                  isSelected={selectedBlockId === editorAnchorBlockIds?.prf[anchorId]}
+                  editorBlockId={prfBlockId}
+                  isSelected={selectedBlockId === prfBlockId}
                   onEditorActivateBlock={onEditorActivateBlock}
                 >
                   <EditorDomMarkersProvider enabled={false}>

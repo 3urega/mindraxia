@@ -13,11 +13,12 @@ Editar elementos renderizados desde la vista publicada. El documento renderizado
 - **Clic simple:** selección de bloque (B03).
 - **Doble clic:** `session.openEdit(blockId)` si el bloque es `editable`.
 
-## Orden de implementación
+## Orden de implementación (prioridad producto)
 
 1. B04-11 — sistema común (overlay, apply/cancel, dirty).
-2. B04-03 — ecuaciones (slice vertical).
-3. B04-01 … B04-10 — resto de tipos.
+2. **Bloques científicos:** B04-03 (ecuaciones) → B04-04 (definiciones) → B04-05 (teoremas) → B04-06 (demostraciones).
+3. B04-07…10 — desplegables, imágenes, gráficos, referencias.
+4. **Prosa estructural después:** B04-01 (párrafos), B04-02 (títulos).
 
 ## Issues
 
@@ -25,36 +26,44 @@ Editar elementos renderizados desde la vista publicada. El documento renderizado
 |---|---|---|
 | B04-11 | Sistema común de edición contextual | Done |
 | B04-03 | Editor contextual de ecuaciones | Done |
+| B04-04 | Editor de definiciones | Done |
+| B04-05 | Editor de teoremas | Done |
+| B04-06 | Editor de demostraciones | Done |
 | B04-01 | Editor contextual de párrafos | Proposed |
 | B04-02 | Editor contextual de títulos | Proposed |
-| B04-04 | Editor de definiciones | Proposed |
-| B04-05 | Editor de teoremas | Proposed |
-| B04-06 | Editor de demostraciones | Proposed |
 | B04-07 | Editor de desplegables | Proposed |
 | B04-08 | Edición de imágenes | Proposed |
 | B04-09 | Edición de gráficos | Proposed |
 | B04-10 | Edición de referencias | Proposed |
+| B04-12 | Edición por campos (sin envoltorio) | Done |
 
 ### B04-11 — Implementado
 
 - **Archivos:** `ContextualEditOverlay.tsx`, `EditorDocumentPane.tsx` (doble clic), `visual/page.tsx` (overlay, dirty, `save({ contentOverride })`).
 - **Aceptación:** borrador vía `updateDraft`; aplicar/cancelar enlazado a `document-session`; contenido canvas = `state.markdown`.
 
-### B04-03 — Implementado (ecuaciones)
+### B04-03 / B04-04…06 — Edición científica (ecuación, definición, teorema, demo)
 
-- **Aceptación:** doble clic en ecuación ancla abre overlay con `pending.draft === block.source` (Markdown `$$…$$` completo).
-- Preview KaTeX en overlay; sin leer HTML renderizado.
-- Test: `document-session.test.ts` «openEdit en ecuación ancla…».
+- Doble clic → overlay por **campos** (B04-12).
+- Ecuación ancla: ancla + título + LaTeX sin `$$` de envoltorio.
+- Ecuación sin ancla: solo cuerpo `$$…$$`.
+- Contenedores: ancla + título + cuerpo (prosa y `$$`); el sistema genera `:::…` o `$${#eq:…}` al aplicar.
+- Aviso si cambia el id de ancla (referencias `{{…}}` pueden quedar huérfanas).
+
+### B04-12 — Edición por campos (sin envoltorio)
+
+- **Archivos:** [`editor-block-compose.ts`](../../src/lib/editor-block-compose.ts), `document-session.ts` (`editFields`, `updateEditFields`), [`ContextualEditOverlay.tsx`](../../src/components/editor/ContextualEditOverlay.tsx).
+- **Tests:** `editor-block-compose.test.ts`, `document-session.test.ts`, `document-blocks.test.ts` (ecuaciones duplicadas vía `updateEditFields`).
 
 ## Requisito obligatorio (B04-03)
 
-Doble clic en una ecuación → editor LaTeX con el código original. Previsualización durante la edición. Aplicar o cancelar. Prohibido reconstruir LaTeX desde HTML.
+Doble clic en una ecuación ancla → editar LaTeX del cuerpo; metadatos en inputs. Aplicar o cancelar. Prohibido reconstruir LaTeX desde HTML. Vista previa KaTeX / bloque en el overlay mientras se editan los campos.
 
 ## Criterio de cierre del bloque completo
 
-Los elementos principales se editan desde su representación renderizada. **Pendiente:** párrafos, títulos, defs, teoremas, etc. (B04-01…10).
+Los elementos principales se editan desde su representación renderizada. **Pendiente:** párrafos, títulos, desplegables, imágenes, gráficos, referencias (B04-01–02, B04-07–10).
 
 ## Validación
 
-- `pnpm test`: **26/26**.
-- Manual Taylor: doble clic Ecuación 1 → editar LaTeX → aplicar → guardar → ver blog y sync anclas.
+- `pnpm test`: **34** tests (incl. `editor-block-compose`).
+- Manual Taylor: Teorema 2 / Definición 1 — comprobar que no aparece `:::` en el textarea; cambiar título y cuerpo; Ecuación 1 — solo LaTeX en cuerpo; guardar y sync.

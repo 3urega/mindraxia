@@ -100,6 +100,14 @@ function VisualEditorContent({
     [session, refresh]
   );
 
+  const handleEditFieldsChange = useCallback(
+    (partial: Parameters<typeof session.updateEditFields>[0]) => {
+      session.updateEditFields(partial);
+      refresh();
+    },
+    [session, refresh]
+  );
+
   const pending = state.pending;
   const pendingBlock = pending ? findBlockById(state.model, pending.blockId) : undefined;
 
@@ -161,8 +169,10 @@ function VisualEditorContent({
       <ContextualEditOverlay
         blockType={pendingBlock.type}
         draft={pending.draft}
+        editFields={pending.editFields}
         previewStatus={state.previewStatus}
         onDraftChange={handleDraftChange}
+        onEditFieldsChange={handleEditFieldsChange}
         onApply={handleApplyEdit}
         onCancel={handleCancelEdit}
       />

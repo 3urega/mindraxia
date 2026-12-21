@@ -15,7 +15,7 @@ describe('document-session', () => {
     assert.ok(equation);
     session.select(equation!.id);
     session.openEdit();
-    session.updateDraft('$$\\frac{a}{');
+    session.updateEditFields({ body: '$$\\frac{a}{' });
     const pending = session.getState();
     assert.equal(pending.pending?.draft, '$$\\frac{a}{');
     assert.equal(pending.previewStatus, 'incomplete');
@@ -66,12 +66,41 @@ describe('document-session', () => {
     assert.ok(block!.source.includes('#eq:prueba'));
     session.openEdit(block!.id);
     const pending = session.getState().pending;
-    assert.equal(pending?.draft, block!.source);
-    session.updateDraft(block!.source.replace('e^{x}', 'e^{x}+1'));
+    assert.ok(pending?.editFields);
+    assert.equal(pending.editFields.body, 'e^{x}');
+    session.updateEditFields({ body: 'e^{x}+1' });
     session.apply();
     assert.match(session.getState().markdown, /e\^\{x\}\+1/);
     assert.match(session.getState().markdown, /#eq:prueba/);
     assert.doesNotMatch(session.getState().markdown, /e\^\{x\}\n/);
+  });
+
+  it('openEdit en definición usa campos y apply ensambla :::definition', () => {
+    const markdown =
+      'Intro\n\n:::definition{#def:contacto|descripción: Orden}\nSea $n$ un entero.\n:::\n\nFin';
+    const session = createDocumentSession(markdown);
+    const block = session.getState().model.blocks.find((b) => b.id === 'definition:contacto');
+    assert.ok(block);
+    session.openEdit(block!.id);
+    assert.equal(session.getState().previewStatus, 'valid');
+    assert.equal(session.getState().pending?.editFields?.body, 'Sea $n$ un entero.');
+    session.updateEditFields({ body: 'Sea $n$ un natural.' });
+    session.apply();
+    assert.match(session.getState().markdown, /natural/);
+    assert.match(session.getState().markdown, /#def:contacto/);
+  });
+
+  it('openEdit en teorema conserva ancla al aplicar', () => {
+    const markdown = ':::theorem{#thm:unicidad|descripción: U}\nExiste $P_n$ único.\n:::';
+    const session = createDocumentSession(markdown);
+    const block = session.getState().model.blocks.find((b) => b.id === 'theorem:unicidad');
+    assert.ok(block);
+    session.openEdit(block!.id);
+    assert.equal(session.getState().previewStatus, 'valid');
+    session.updateEditFields({ body: 'Existe $P_n$ unico.' });
+    session.apply();
+    assert.match(session.getState().markdown, /#thm:unicidad/);
+    assert.match(session.getState().markdown, /unico/);
   });
 
   it('no cambia de selección mientras hay cambios pendientes', () => {

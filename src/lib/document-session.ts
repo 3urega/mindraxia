@@ -8,9 +8,17 @@ import {
   findBlockById,
   identifyDocumentBlocks,
   resolveSelectionAfterEdit,
+  type DocumentBlockType,
   type DocumentModel,
 } from './document-blocks';
 import { applyOriginalReplacements, replaceOriginalRange } from './document-edit';
+import {
+  type EditableBlockFields,
+  parseEditableBlock,
+  serializeEditableBlock,
+} from './editor-block-compose';
+
+export type { EditableBlockFields } from './editor-block-compose';
 
 export type DocumentValidity = 'valid' | 'incomplete' | 'invalid';
 export type PreviewStatus = 'idle' | 'valid' | 'incomplete' | 'render-error';
@@ -21,6 +29,7 @@ export interface PendingEdit {
   originalSource: string;
   draft: string;
   snapshotMarkdown: string;
+  editFields?: EditableBlockFields;
 }
 
 export interface DocumentSessionState {
@@ -39,6 +48,7 @@ export interface DocumentSession {
   select: (blockId: string | null) => DocumentSessionState;
   openEdit: (blockId?: string) => DocumentSessionState;
   updateDraft: (draft: string) => DocumentSessionState;
+  updateEditFields: (partial: Partial<Pick<EditableBlockFields, 'anchorIdRaw' | 'description' | 'body'>>) => DocumentSessionState;
   apply: () => DocumentSessionState;
   cancel: () => DocumentSessionState;
   replaceBlock: (blockId: string, nextSource: string) => DocumentSessionState;
@@ -84,6 +94,37 @@ export function previewLatex(draft: string): PreviewStatus {
   } catch {
     return 'render-error';
   }
+}
+
+const CONTAINER_ANCHOR_PREFIX: Partial<Record<DocumentBlockType, string>> = {
+  definition: '#def:',
+  theorem: '#thm:',
+  proof: '#prf:',
+};
+
+function previewContainerAnchor(
+  draft: string,
+  type: 'definition' | 'theorem' | 'proof'
+): PreviewStatus {
+  const prefix = CONTAINER_ANCHOR_PREFIX[type];
+  if (!prefix) return 'valid';
+  const trimmed = draft.trim();
+  if (!trimmed.startsWith(`:::${type}{${prefix}`) || !trimmed.endsWith(':::')) {
+    return 'incomplete';
+  }
+  return 'valid';
+}
+
+/** Estado de preview del borrador según el tipo de bloque en edición. */
+export function previewDraftForBlock(blockType: DocumentBlockType, draft: string): PreviewStatus {
+  if (blockType === 'equation') return previewLatex(draft);
+  if (blockType === 'definition' || blockType === 'theorem' || blockType === 'proof') {
+    return previewContainerAnchor(draft, blockType as 'definition' | 'theorem' | 'proof');
+  }
+  if (blockType === 'paragraph' || blockType === 'heading') {
+    return classifyDraft(draft).previewStatus;
+  }
+  return 'valid';
 }
 
 /** Validez del documento completo (no confundir con el borrador temporal en edición). */
@@ -134,28 +175,52 @@ export function createDocumentSession(initialMarkdown: string): DocumentSession 
       if (!targetId) return state;
       const block = findBlockById(state.model, targetId);
       if (!block || !block.editable) return state;
+
+      const editFields = parseEditableBlock(block.source, block.type);
+      const draft = editFields ? serializeEditableBlock(editFields) : block.source;
+
       state = {
         ...state,
         selectedId: block.id,
         pending: {
           blockId: block.id,
           originalSource: block.source,
-          draft: block.source,
+          draft,
           snapshotMarkdown: state.markdown,
+          editFields: editFields ?? undefined,
         },
         lifecycle: 'pending',
-        previewStatus: previewLatex(block.source),
+        previewStatus: previewDraftForBlock(block.type, draft),
       };
       return state;
     },
 
     updateDraft(draft: string) {
       if (!state.pending) return state;
+      if (state.pending.editFields) return state;
+      const block = findBlockById(state.model, state.pending.blockId);
       state = {
         ...state,
         pending: { ...state.pending, draft },
         lifecycle: 'pending',
-        previewStatus: previewLatex(draft),
+        previewStatus: block ? previewDraftForBlock(block.type, draft) : 'valid',
+      };
+      return state;
+    },
+
+    updateEditFields(partial) {
+      if (!state.pending?.editFields) return state;
+      const block = findBlockById(state.model, state.pending.blockId);
+      if (!block) return state;
+
+      const editFields: EditableBlockFields = { ...state.pending.editFields, ...partial };
+      const draft = serializeEditableBlock(editFields);
+
+      state = {
+        ...state,
+        pending: { ...state.pending, editFields, draft },
+        lifecycle: 'pending',
+        previewStatus: previewDraftForBlock(block.type, draft),
       };
       return state;
     },

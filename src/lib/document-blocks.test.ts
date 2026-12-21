@@ -35,7 +35,7 @@ describe('document-blocks integridad', () => {
     const equations = session.getState().model.blocks.filter((block) => block.type === 'equation' && block.display);
     session.select(equations[1].id);
     session.openEdit();
-    session.updateDraft('$$\na^2+b^2=c^2+1\n$$');
+    session.updateEditFields({ body: '$$\na^2+b^2=c^2+1\n$$' });
     const before = session.getState().pending!.snapshotMarkdown;
     const equationBlock = equations[1];
     session.apply();
