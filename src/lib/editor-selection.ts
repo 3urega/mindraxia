@@ -119,3 +119,33 @@ export function buildEditorAnchorBlockIds(
 
   return result;
 }
+
+/** Colas de block id por texto `{{…}}` exacto, en orden documental (referencias repetidas). */
+export function buildReferenceBlockIdQueues(
+  blocks: Array<{ id: string; type: string; source?: string; start?: number }>
+): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  const refs = blocks
+    .filter((block) => block.type === 'reference' && block.source)
+    .sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
+
+  for (const block of refs) {
+    const source = block.source!;
+    const list = map.get(source) ?? [];
+    list.push(block.id);
+    map.set(source, list);
+  }
+  return map;
+}
+
+export function takeReferenceBlockId(
+  queues: Map<string, string[]>,
+  cursors: Map<string, number>,
+  source: string
+): string | undefined {
+  const ids = queues.get(source);
+  if (!ids?.length) return undefined;
+  const index = cursors.get(source) ?? 0;
+  cursors.set(source, index + 1);
+  return ids[index];
+}

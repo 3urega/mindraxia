@@ -261,7 +261,9 @@ function assignIdentities(blocks: RawBlock[]): DocumentBlock[] {
 
   return blocks.map((block) => {
     let id: string;
-    if (block.anchorId) {
+    if (block.type === 'reference') {
+      id = `reference:@${block.start}`;
+    } else if (block.anchorId) {
       id = `${block.type}:${block.anchorId}`;
     } else {
       const key = `${block.type}:${block.display === false ? 'inline' : 'block'}`;

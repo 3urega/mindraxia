@@ -45,6 +45,7 @@ interface Theorem {
 interface ReferenceSelectorModalProps {
   postId?: string;
   currentPostSlug?: string;
+  initialTab?: TabType;
   onSelectEquation: (anchorId: string, postSlug: string, embed?: boolean) => void;
   onSelectImage: (anchorId: string, postSlug: string, embed?: boolean) => void;
   onSelectDefinition: (anchorId: string, postSlug: string, embed?: boolean) => void;
@@ -55,14 +56,19 @@ interface ReferenceSelectorModalProps {
 export default function ReferenceSelectorModal({
   postId,
   currentPostSlug,
+  initialTab,
   onSelectEquation,
   onSelectImage,
   onSelectDefinition,
   onSelectTheorem,
   onClose,
 }: ReferenceSelectorModalProps) {
-  const [activeTab, setActiveTab] = useState<TabType>('equations');
+  const [activeTab, setActiveTab] = useState<TabType>(initialTab ?? 'equations');
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [filterByPost, setFilterByPost] = useState<FilterType>('all');
   const [embedContent, setEmbedContent] = useState(false);

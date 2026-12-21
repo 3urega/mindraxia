@@ -9,6 +9,9 @@ import { extractTheoremAnchors } from './theorem-anchors';
 import { extractProofAnchors } from './proof-anchors';
 import { extractExpandableSections } from './expandable-anchors';
 import { extractImageAnchors } from './image-anchors';
+import { parseReferenceBlock, serializeReference, type ReferenceType } from './editor-reference-compose';
+
+export type { ReferenceType } from './editor-reference-compose';
 
 export type EditableBlockKind =
   | 'definition'
@@ -17,7 +20,8 @@ export type EditableBlockKind =
   | 'equationAnchored'
   | 'equationPlain'
   | 'expandable'
-  | 'image';
+  | 'image'
+  | 'reference';
 
 export interface EditableBlockFields {
   kind: EditableBlockKind;
@@ -31,6 +35,12 @@ export interface EditableBlockFields {
   altText: string;
   /** Ancla normalizada al abrir la edición (para aviso de cambio). */
   initialNormalizedAnchorId: string;
+  /** Tipo de referencia (solo kind reference). */
+  refType?: ReferenceType;
+  /** Slug del post destino; vacío = mismo post. */
+  postSlug?: string;
+  /** Referencia con contenido incrustado. */
+  embed?: boolean;
 }
 
 const CONTAINER_PREFIX: Record<'definition' | 'theorem' | 'proof', string> = {
@@ -138,6 +148,21 @@ export function parseEditableBlock(
         initialNormalizedAnchorId: normalizeAnchorId(image.anchorId),
       };
     }
+    case 'reference': {
+      const ref = parseReferenceBlock(source);
+      if (!ref) return null;
+      return {
+        kind: 'reference',
+        refType: ref.refType,
+        postSlug: ref.postSlug ?? '',
+        anchorIdRaw: ref.targetAnchorId,
+        body: ref.linkText,
+        description: '',
+        altText: '',
+        embed: ref.embed,
+        initialNormalizedAnchorId: '',
+      };
+    }
     default:
       return null;
   }
@@ -185,6 +210,16 @@ export function serializeEditableBlock(fields: EditableBlockFields): string {
       if (!anchorToken || !url) return fields.body;
       return `![${alt}](${url}){#img:${anchorToken}${formatDescriptionSuffix(fields.description)}}`;
     }
+    case 'reference': {
+      if (!fields.refType) return fields.body;
+      return serializeReference({
+        refType: fields.refType,
+        postSlug: fields.postSlug || undefined,
+        targetAnchorId: fields.anchorIdRaw,
+        linkText: fields.body,
+        embed: Boolean(fields.embed),
+      });
+    }
     default:
       return fields.body;
   }
@@ -194,6 +229,7 @@ export function anchorIdChanged(fields: EditableBlockFields): boolean {
   if (
     fields.kind === 'equationPlain' ||
     fields.kind === 'expandable' ||
+    fields.kind === 'reference' ||
     !fields.initialNormalizedAnchorId
   ) {
     return false;

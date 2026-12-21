@@ -3,8 +3,10 @@ import { describe, it } from 'node:test';
 import { identifyDocumentBlocks } from './document-blocks';
 import {
   buildEditorAnchorBlockIds,
+  buildReferenceBlockIdQueues,
   canAttachDomBlockMarker,
   preferEquationBlockWhenClickingMath,
+  takeReferenceBlockId,
 } from './editor-selection';
 
 describe('editor-selection', () => {
@@ -31,6 +33,17 @@ describe('editor-selection', () => {
     assert.ok(equation!.start >= theorem!.start && equation!.end <= theorem!.end);
     const resolved = preferEquationBlockWhenClickingMath(theorem!.id, model);
     assert.equal(resolved, equation!.id);
+  });
+
+  it('asigna ids de referencia repetidas por orden en el documento', () => {
+    const source = '{{eq:a|uno}} y {{eq:a|uno}}';
+    const model = identifyDocumentBlocks(`Texto ${source} fin.`);
+    const queues = buildReferenceBlockIdQueues(model.blocks);
+    const cursors = new Map<string, number>();
+    const id1 = takeReferenceBlockId(queues, cursors, '{{eq:a|uno}}');
+    const id2 = takeReferenceBlockId(queues, cursors, '{{eq:a|uno}}');
+    assert.notEqual(id1, id2);
+    assert.ok(id1?.startsWith('reference:@'));
   });
 
   it('no marca DOM en contenedores ni secciones (hosts canónicos en anclas/headings)', () => {

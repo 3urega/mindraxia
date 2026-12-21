@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
@@ -53,7 +53,13 @@ import ExpandableSection from './ExpandableSection';
 import PlotlyDiagram from './PlotlyDiagram';
 import PlotlyAnchor from './PlotlyAnchor';
 import { findBlockForAstPosition, type DocumentModel } from '@/lib/document-blocks';
-import { canAttachDomBlockMarker, type EditorAnchorBlockIds } from '@/lib/editor-selection';
+import {
+  buildReferenceBlockIdQueues,
+  canAttachDomBlockMarker,
+  takeReferenceBlockId,
+  type EditorAnchorBlockIds,
+} from '@/lib/editor-selection';
+import ReferenceEditorHost from '@/components/editor/ReferenceEditorHost';
 import { EditorDomMarkersProvider, useEditorDomMarkersEnabled } from '@/components/editor/EditorDomMarkersContext';
 
 interface MarkdownRendererProps {
@@ -304,6 +310,33 @@ export default function MarkdownRenderer({
     ? { fontFamily: 'var(--font-roboto), sans-serif' }
     : {};
 
+  const referenceBlockIdQueues = useMemo(
+    () =>
+      editorMode && documentModel
+        ? buildReferenceBlockIdQueues(documentModel.blocks)
+        : new Map<string, string[]>(),
+    [editorMode, documentModel]
+  );
+  const referenceBlockIdCursors = new Map<string, number>();
+
+  const wrapReferenceForEditor = (fullMatch: string, node: React.ReactNode) => {
+    if (!editorMode) return node;
+    const blockId = takeReferenceBlockId(
+      referenceBlockIdQueues,
+      referenceBlockIdCursors,
+      fullMatch
+    );
+    return (
+      <ReferenceEditorHost
+        editorBlockId={blockId}
+        isSelected={Boolean(blockId && selectedBlockId === blockId)}
+        onEditorActivateBlock={onEditorActivateBlock}
+      >
+        {node}
+      </ReferenceEditorHost>
+    );
+  };
+
   // Componentes personalizados para ReactMarkdown (reutilizables para definiciones y teoremas)
   const markdownComponents = {
           // Estilos personalizados para elementos markdown
@@ -493,60 +526,76 @@ export default function MarkdownRenderer({
                   hasEmbeddedRef = true;
                 }
                 
+                const fullMatch = match[0];
                 if (refType === 'eq') {
                   parts.push(
-                    <EquationReference
-                      key={`eq-ref-${baseIndex}-${match.index}`}
-                      anchorId={anchorId}
-                      postSlug={postSlug}
-                      linkText={linkText.trim()}
-                      currentSlug={currentSlug}
-                      embed={embed}
-                    />
+                    wrapReferenceForEditor(
+                      fullMatch,
+                      <EquationReference
+                        key={`eq-ref-${baseIndex}-${match.index}`}
+                        anchorId={anchorId}
+                        postSlug={postSlug}
+                        linkText={linkText.trim()}
+                        currentSlug={currentSlug}
+                        embed={embed}
+                      />
+                    )
                   );
                 } else if (refType === 'img') {
                   parts.push(
-                    <ImageReference
-                      key={`img-ref-${baseIndex}-${match.index}`}
-                      anchorId={anchorId}
-                      postSlug={postSlug}
-                      linkText={linkText.trim()}
-                      currentSlug={currentSlug}
-                      embed={embed}
-                    />
+                    wrapReferenceForEditor(
+                      fullMatch,
+                      <ImageReference
+                        key={`img-ref-${baseIndex}-${match.index}`}
+                        anchorId={anchorId}
+                        postSlug={postSlug}
+                        linkText={linkText.trim()}
+                        currentSlug={currentSlug}
+                        embed={embed}
+                      />
+                    )
                   );
                 } else if (refType === 'def') {
                   parts.push(
-                    <DefinitionReference
-                      key={`def-ref-${baseIndex}-${match.index}`}
-                      anchorId={anchorId}
-                      postSlug={postSlug}
-                      linkText={linkText.trim()}
-                      currentSlug={currentSlug}
-                      embed={embed}
-                    />
+                    wrapReferenceForEditor(
+                      fullMatch,
+                      <DefinitionReference
+                        key={`def-ref-${baseIndex}-${match.index}`}
+                        anchorId={anchorId}
+                        postSlug={postSlug}
+                        linkText={linkText.trim()}
+                        currentSlug={currentSlug}
+                        embed={embed}
+                      />
+                    )
                   );
                 } else if (refType === 'thm') {
                   parts.push(
-                    <TheoremReference
-                      key={`thm-ref-${baseIndex}-${match.index}`}
-                      anchorId={anchorId}
-                      postSlug={postSlug}
-                      linkText={linkText.trim()}
-                      currentSlug={currentSlug}
-                      embed={embed}
-                    />
+                    wrapReferenceForEditor(
+                      fullMatch,
+                      <TheoremReference
+                        key={`thm-ref-${baseIndex}-${match.index}`}
+                        anchorId={anchorId}
+                        postSlug={postSlug}
+                        linkText={linkText.trim()}
+                        currentSlug={currentSlug}
+                        embed={embed}
+                      />
+                    )
                   );
                 } else if (refType === 'prf') {
                   parts.push(
-                    <ProofReference
-                      key={`prf-ref-${baseIndex}-${match.index}`}
-                      anchorId={anchorId}
-                      postSlug={postSlug}
-                      linkText={linkText.trim()}
-                      currentSlug={currentSlug}
-                      embed={embed}
-                    />
+                    wrapReferenceForEditor(
+                      fullMatch,
+                      <ProofReference
+                        key={`prf-ref-${baseIndex}-${match.index}`}
+                        anchorId={anchorId}
+                        postSlug={postSlug}
+                        linkText={linkText.trim()}
+                        currentSlug={currentSlug}
+                        embed={embed}
+                      />
+                    )
                   );
                 }
                 

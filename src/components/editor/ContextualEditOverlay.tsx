@@ -6,9 +6,16 @@ import Image from 'next/image';
 import ImageUploader from '@/components/ImageUploader';
 import MarkdownRenderer from '@/components/MarkdownRenderer';
 import type { PreviewStatus } from '@/lib/document-session';
-import type { EditableBlockFields } from '@/lib/editor-block-compose';
+import type { EditableBlockFields, ReferenceType } from '@/lib/editor-block-compose';
 import { anchorIdChanged } from '@/lib/editor-block-compose';
+import { parseReferenceBlock } from '@/lib/editor-reference-compose';
 import type { DocumentBlockType } from '@/lib/document-blocks';
+import ReferenceSelectorModal from '@/components/ReferenceSelectorModal';
+import EquationReference from '@/components/EquationReference';
+import ImageReference from '@/components/ImageReference';
+import DefinitionReference from '@/components/DefinitionReference';
+import TheoremReference from '@/components/TheoremReference';
+import ProofReference from '@/components/ProofReference';
 
 function stripEquationDraftForPreview(draft: string): string {
   return draft
@@ -237,8 +244,170 @@ function ImagePreviewPanel({
 }
 
 type EditFieldsPatch = Partial<
-  Pick<EditableBlockFields, 'anchorIdRaw' | 'description' | 'body' | 'altText'>
+  Pick<
+    EditableBlockFields,
+    'anchorIdRaw' | 'description' | 'body' | 'altText' | 'refType' | 'postSlug' | 'embed'
+  >
 >;
+
+const REFERENCE_TYPE_LABELS: Record<ReferenceType, string> = {
+  eq: 'Ecuación',
+  img: 'Imagen',
+  def: 'Definición',
+  thm: 'Teorema',
+  prf: 'Demostración',
+};
+
+const REF_TYPE_TO_SELECTOR_TAB = {
+  eq: 'equations',
+  img: 'images',
+  def: 'definitions',
+  thm: 'theorems',
+} as const;
+
+function ReferencePreviewPanel({
+  draft,
+  currentPostSlug,
+  previewStatus,
+}: {
+  draft: string;
+  currentPostSlug?: string;
+  previewStatus: PreviewStatus;
+}) {
+  const shellClass =
+    'flex min-h-[200px] flex-1 flex-col overflow-hidden rounded-lg border p-4 lg:min-h-0';
+  const parsed = parseReferenceBlock(draft);
+
+  if (previewStatus === 'incomplete' || !parsed) {
+    return (
+      <div className={shellClass} style={previewPanelStyle}>
+        <p className="mb-2 shrink-0 text-xs uppercase tracking-wide text-text-muted">Vista previa</p>
+        <p className="text-sm text-amber-300">Completa destino y texto del enlace.</p>
+      </div>
+    );
+  }
+
+  const refProps = {
+    anchorId: parsed.targetAnchorId,
+    postSlug: parsed.postSlug,
+    linkText: parsed.linkText,
+    currentSlug: currentPostSlug,
+    embed: parsed.embed,
+  };
+
+  return (
+    <div className={shellClass} style={previewPanelStyle}>
+      <p className="mb-2 shrink-0 text-xs uppercase tracking-wide text-text-muted">Vista previa</p>
+      <div className="min-h-0 flex-1 overflow-y-auto text-text-primary">
+        {parsed.refType === 'eq' && <EquationReference {...refProps} />}
+        {parsed.refType === 'img' && <ImageReference {...refProps} />}
+        {parsed.refType === 'def' && <DefinitionReference {...refProps} />}
+        {parsed.refType === 'thm' && <TheoremReference {...refProps} />}
+        {parsed.refType === 'prf' && <ProofReference {...refProps} />}
+      </div>
+    </div>
+  );
+}
+
+function ReferenceSideBySideEditor({
+  editFields,
+  draft,
+  onEditFieldsChange,
+  previewStatus,
+  currentPostSlug,
+  postId,
+  onRequestPicker,
+}: {
+  editFields: EditableBlockFields;
+  draft: string;
+  onEditFieldsChange: (partial: EditFieldsPatch) => void;
+  previewStatus: PreviewStatus;
+  currentPostSlug?: string;
+  postId?: string;
+  onRequestPicker: () => void;
+}) {
+  const refType = editFields.refType!;
+  const canPick = refType === 'eq' || refType === 'img' || refType === 'def' || refType === 'thm';
+
+  return (
+    <div className="grid min-h-[min(42vh,340px)] gap-4 lg:grid-cols-2 lg:items-stretch">
+      <div className="flex min-h-0 flex-col gap-3">
+        <p className="text-sm">
+          <span className="text-xs uppercase tracking-wide text-text-muted">Tipo: </span>
+          <span className="rounded border border-star-cyan/40 bg-star-cyan/10 px-2 py-0.5 text-star-cyan">
+            {REFERENCE_TYPE_LABELS[refType]}
+          </span>
+        </p>
+        <label className="block text-sm">
+          <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">
+            Post destino (slug)
+          </span>
+          <input
+            type="text"
+            value={editFields.postSlug ?? ''}
+            onChange={(e) => onEditFieldsChange({ postSlug: e.target.value })}
+            placeholder={currentPostSlug ? `vacío = ${currentPostSlug}` : 'vacío = este post'}
+            className="w-full rounded-lg border bg-space-primary px-3 py-2 text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+            style={{ borderColor: 'var(--border-glow)' }}
+            spellCheck={false}
+          />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">Id de ancla</span>
+          <input
+            type="text"
+            value={editFields.anchorIdRaw}
+            onChange={(e) => onEditFieldsChange({ anchorIdRaw: e.target.value })}
+            className="w-full rounded-lg border bg-space-primary px-3 py-2 text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+            style={{ borderColor: 'var(--border-glow)' }}
+            spellCheck={false}
+          />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">Texto del enlace</span>
+          <input
+            type="text"
+            value={editFields.body}
+            onChange={(e) => onEditFieldsChange({ body: e.target.value })}
+            className="w-full rounded-lg border bg-space-primary px-3 py-2 text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+            style={{ borderColor: 'var(--border-glow)' }}
+          />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-text-secondary">
+          <input
+            type="checkbox"
+            checked={Boolean(editFields.embed)}
+            onChange={(e) => onEditFieldsChange({ embed: e.target.checked })}
+            className="rounded border"
+            style={{ borderColor: 'var(--border-glow)' }}
+          />
+          Incrustar contenido del destino
+        </label>
+        {editFields.embed && !editFields.postSlug?.trim() && refType !== 'eq' && (
+          <p className="text-xs text-amber-300">
+            Para incrustar desde otro post, indica el slug del post destino.
+          </p>
+        )}
+        {canPick && postId && (
+          <button
+            type="button"
+            onClick={onRequestPicker}
+            className="w-fit rounded-lg border border-star-cyan bg-star-cyan/10 px-3 py-2 text-sm text-star-cyan hover:bg-star-cyan/20"
+          >
+            Buscar destino…
+          </button>
+        )}
+        {refType === 'prf' && (
+          <p className="text-xs text-text-muted">
+            Las demostraciones se configuran manualmente (slug + id). El buscador no incluye este tipo
+            aún.
+          </p>
+        )}
+      </div>
+      <ReferencePreviewPanel draft={draft} currentPostSlug={currentPostSlug} previewStatus={previewStatus} />
+    </div>
+  );
+}
 
 function ImageSideBySideEditor({
   editFields,
@@ -356,6 +525,7 @@ const BLOCK_LABELS: Partial<Record<DocumentBlockType, string>> = {
   proof: 'Demostración',
   expandable: 'Desplegable',
   image: 'Imagen',
+  reference: 'Referencia',
   section: 'Sección',
   heading: 'Título',
 };
@@ -366,6 +536,7 @@ interface ContextualEditOverlayProps {
   editFields?: EditableBlockFields;
   previewStatus: PreviewStatus;
   postId?: string;
+  currentPostSlug?: string;
   onDraftChange: (value: string) => void;
   onEditFieldsChange: (partial: EditFieldsPatch) => void;
   onApply: () => void;
@@ -378,21 +549,25 @@ export default function ContextualEditOverlay({
   editFields,
   previewStatus,
   postId,
+  currentPostSlug,
   onDraftChange,
   onEditFieldsChange,
   onApply,
   onCancel,
 }: ContextualEditOverlayProps) {
   const [showImageUploader, setShowImageUploader] = useState(false);
+  const [showReferenceSelector, setShowReferenceSelector] = useState(false);
   const label = BLOCK_LABELS[blockType] ?? blockType;
   const fieldMode = Boolean(editFields);
   const showAnchorFields =
     fieldMode &&
     editFields!.kind !== 'equationPlain' &&
     editFields!.kind !== 'expandable' &&
-    editFields!.kind !== 'image';
+    editFields!.kind !== 'image' &&
+    editFields!.kind !== 'reference';
   const showExpandableTitleField = fieldMode && editFields!.kind === 'expandable';
   const isImageField = fieldMode && editFields!.kind === 'image';
+  const isReferenceField = fieldMode && editFields!.kind === 'reference';
   const bodyLabel =
     editFields?.kind === 'equationAnchored'
       ? 'LaTeX'
@@ -407,7 +582,7 @@ export default function ContextualEditOverlay({
       editFields.kind === 'theorem' ||
       editFields.kind === 'proof' ||
       editFields.kind === 'expandable');
-  const useWideLayout = isEquation || showContainerPreview || isImageField;
+  const useWideLayout = isEquation || showContainerPreview || isImageField || isReferenceField;
 
   return (
     <div
@@ -508,7 +683,17 @@ export default function ContextualEditOverlay({
                   Revisa los campos: el bloque generado no cumple el formato esperado.
                 </p>
               )}
-              {isImageField ? (
+              {isReferenceField ? (
+                <ReferenceSideBySideEditor
+                  editFields={editFields!}
+                  draft={draft}
+                  onEditFieldsChange={onEditFieldsChange}
+                  previewStatus={previewStatus}
+                  currentPostSlug={currentPostSlug}
+                  postId={postId}
+                  onRequestPicker={() => setShowReferenceSelector(true)}
+                />
+              ) : isImageField ? (
                 <>
                   {anchorIdChanged(editFields!) && (
                     <p className="text-sm text-amber-300">
@@ -610,6 +795,52 @@ export default function ContextualEditOverlay({
               ...(description ? { description } : {}),
             });
             setShowImageUploader(false);
+          }}
+        />
+      )}
+      {showReferenceSelector && postId && editFields?.kind === 'reference' && editFields.refType && (
+        <ReferenceSelectorModal
+          postId={postId}
+          currentPostSlug={currentPostSlug}
+          initialTab={
+            editFields.refType in REF_TYPE_TO_SELECTOR_TAB
+              ? REF_TYPE_TO_SELECTOR_TAB[
+                  editFields.refType as keyof typeof REF_TYPE_TO_SELECTOR_TAB
+                ]
+              : 'equations'
+          }
+          onClose={() => setShowReferenceSelector(false)}
+          onSelectEquation={(anchorId, slug, embed) => {
+            onEditFieldsChange({
+              anchorIdRaw: anchorId,
+              postSlug: slug === currentPostSlug ? '' : slug,
+              ...(embed !== undefined ? { embed } : {}),
+            });
+            setShowReferenceSelector(false);
+          }}
+          onSelectImage={(anchorId, slug, embed) => {
+            onEditFieldsChange({
+              anchorIdRaw: anchorId,
+              postSlug: slug === currentPostSlug ? '' : slug,
+              ...(embed !== undefined ? { embed } : {}),
+            });
+            setShowReferenceSelector(false);
+          }}
+          onSelectDefinition={(anchorId, slug, embed) => {
+            onEditFieldsChange({
+              anchorIdRaw: anchorId,
+              postSlug: slug === currentPostSlug ? '' : slug,
+              ...(embed !== undefined ? { embed } : {}),
+            });
+            setShowReferenceSelector(false);
+          }}
+          onSelectTheorem={(anchorId, slug, embed) => {
+            onEditFieldsChange({
+              anchorIdRaw: anchorId,
+              postSlug: slug === currentPostSlug ? '' : slug,
+              ...(embed !== undefined ? { embed } : {}),
+            });
+            setShowReferenceSelector(false);
           }}
         />
       )}

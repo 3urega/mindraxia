@@ -18,6 +18,7 @@ import {
   serializeEditableBlock,
 } from './editor-block-compose';
 import { extractImageAnchors } from './image-anchors';
+import { isValidReferenceDraft } from './editor-reference-compose';
 
 export type { EditableBlockFields } from './editor-block-compose';
 
@@ -50,7 +51,12 @@ export interface DocumentSession {
   openEdit: (blockId?: string) => DocumentSessionState;
   updateDraft: (draft: string) => DocumentSessionState;
   updateEditFields: (
-    partial: Partial<Pick<EditableBlockFields, 'anchorIdRaw' | 'description' | 'body' | 'altText'>>
+    partial: Partial<
+      Pick<
+        EditableBlockFields,
+        'anchorIdRaw' | 'description' | 'body' | 'altText' | 'refType' | 'postSlug' | 'embed'
+      >
+    >
   ) => DocumentSessionState;
   apply: () => DocumentSessionState;
   cancel: () => DocumentSessionState;
@@ -135,6 +141,10 @@ export function previewDraftForBlock(blockType: DocumentBlockType, draft: string
   if (blockType === 'image') {
     const anchors = extractImageAnchors(draft);
     if (anchors.length !== 1 || !anchors[0].imageUrl.trim()) return 'incomplete';
+    return 'valid';
+  }
+  if (blockType === 'reference') {
+    if (!isValidReferenceDraft(draft)) return 'incomplete';
     return 'valid';
   }
   return 'valid';

@@ -57,7 +57,7 @@ Cada bloque editable conserva una correspondencia verificable con su posición e
 | Demostración | Campos ancla/título + cuerpo Markdown |
 | Imagen       | Campos ancla/título/alt/URL; subida; vista previa |
 | Gráfico      | Edición de configuración y datos     |
-| Referencia   | Consulta y modificación del destino  |
+| Referencia   | Tipo fijo; destino (slug + id), texto, embed; buscador (no prf) |
 | Desplegable  | Campos título + cuerpo Markdown      |
 
 El sistema debe preservar el contenido original y evitar reconstrucciones innecesarias del documento.
