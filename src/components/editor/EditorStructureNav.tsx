@@ -25,6 +25,7 @@ interface EditorStructureNavProps {
   blocks: DocumentBlock[];
   selectedId: string | null;
   onSelectBlock: (blockId: string) => void;
+  onOpenBlockEdit?: (blockId: string) => void;
   scrollContainerId?: string;
 }
 
@@ -33,6 +34,7 @@ export default function EditorStructureNav({
   blocks,
   selectedId,
   onSelectBlock,
+  onOpenBlockEdit,
   scrollContainerId = 'editor-document-scroll',
 }: EditorStructureNavProps) {
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
@@ -145,6 +147,10 @@ export default function EditorStructureNav({
               <button
                 type="button"
                 onClick={() => scrollToBlock(block.id)}
+                onDoubleClick={() => {
+                  onSelectBlock(block.id);
+                  onOpenBlockEdit?.(block.id);
+                }}
                 className={`block w-full truncate rounded px-2 py-1 text-left font-mono text-xs ${
                   selectedId === block.id
                     ? 'bg-nebula-purple/20 text-nebula-purple'
@@ -159,7 +165,7 @@ export default function EditorStructureNav({
           ))}
         </ul>
         <p className="mt-2 text-xs text-text-muted">
-          Clic en el documento o aquí para seleccionar. Los enlaces y botones del contenido siguen siendo interactivos.
+          Clic para seleccionar; doble clic en el documento o en un bloque de esta lista para editar. Enlaces y botones del contenido siguen siendo interactivos.
         </p>
       </section>
     </div>

@@ -121,8 +121,7 @@ export default function ContextualEditOverlay({
           <button
             type="button"
             onClick={onApply}
-            disabled={previewStatus === 'render-error'}
-            className="rounded-lg border border-star-cyan bg-star-cyan/10 px-4 py-2 text-sm font-medium text-star-cyan hover:bg-star-cyan/20 disabled:opacity-50"
+            className="rounded-lg border border-star-cyan bg-star-cyan/10 px-4 py-2 text-sm font-medium text-star-cyan hover:bg-star-cyan/20"
           >
             Aplicar
           </button>

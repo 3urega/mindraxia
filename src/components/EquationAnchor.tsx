@@ -11,6 +11,7 @@ interface EquationAnchorProps {
   postSlug: string;
   editorBlockId?: string;
   isSelected?: boolean;
+  onEditorActivateBlock?: (blockId: string) => void;
 }
 
 export default function EquationAnchor({
@@ -21,6 +22,7 @@ export default function EquationAnchor({
   postSlug,
   editorBlockId,
   isSelected = false,
+  onEditorActivateBlock,
 }: EquationAnchorProps) {
   const [copied, setCopied] = useState(false);
   const htmlId = `eq-${anchorId}`;
@@ -37,10 +39,17 @@ export default function EquationAnchor({
     }
   };
 
+  const handleEditorActivate = (event: React.MouseEvent) => {
+    if (!editorBlockId || !onEditorActivateBlock) return;
+    event.stopPropagation();
+    onEditorActivateBlock(editorBlockId);
+  };
+
   return (
     <div
       id={htmlId}
-      data-mindraxia-block-id={editorBlockId}
+      {...(editorBlockId ? { 'data-mindraxia-block-id': editorBlockId } : {})}
+      onDoubleClick={handleEditorActivate}
       className={`group relative my-6 rounded-lg border-2 p-4 ${isSelected ? 'mindraxia-block-selected' : ''}`}
       style={{
         borderColor: 'rgba(124, 58, 237, 0.5)', // purple/nebulosa

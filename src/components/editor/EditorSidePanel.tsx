@@ -20,6 +20,7 @@ interface EditorSidePanelProps {
   blocks: DocumentBlock[];
   selectedId: string | null;
   onSelectBlock: (blockId: string) => void;
+  onOpenBlockEdit?: (blockId: string) => void;
   open: boolean;
   onClose?: () => void;
 }
@@ -29,6 +30,7 @@ export default function EditorSidePanel({
   blocks,
   selectedId,
   onSelectBlock,
+  onOpenBlockEdit,
   open,
   onClose,
 }: EditorSidePanelProps) {
@@ -80,6 +82,7 @@ export default function EditorSidePanel({
             blocks={blocks}
             selectedId={selectedId}
             onSelectBlock={onSelectBlock}
+            onOpenBlockEdit={onOpenBlockEdit}
           />
         )}
         {tab !== 'structure' && <PlaceholderTab tab={tab} />}

@@ -11,6 +11,7 @@ interface DefinitionAnchorProps {
   postSlug: string;
   editorBlockId?: string;
   isSelected?: boolean;
+  onEditorActivateBlock?: (blockId: string) => void;
 }
 
 export default function DefinitionAnchor({
@@ -21,6 +22,7 @@ export default function DefinitionAnchor({
   postSlug,
   editorBlockId,
   isSelected = false,
+  onEditorActivateBlock,
 }: DefinitionAnchorProps) {
   const [copied, setCopied] = useState(false);
   const htmlId = getDefinitionHtmlId(anchorId);
@@ -37,10 +39,17 @@ export default function DefinitionAnchor({
     }
   };
 
+  const handleEditorActivate = (event: React.MouseEvent) => {
+    if (!editorBlockId || !onEditorActivateBlock) return;
+    event.stopPropagation();
+    onEditorActivateBlock(editorBlockId);
+  };
+
   return (
     <div
       id={htmlId}
-      data-mindraxia-block-id={editorBlockId}
+      {...(editorBlockId ? { 'data-mindraxia-block-id': editorBlockId } : {})}
+      onDoubleClick={handleEditorActivate}
       className={`group relative my-6 rounded-lg border-2 p-4 ${isSelected ? 'mindraxia-block-selected' : ''}`}
       style={{
         borderColor: 'rgba(34, 211, 238, 0.5)', // cyan

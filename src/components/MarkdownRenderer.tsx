@@ -12,6 +12,7 @@ import {
   extractAnchors,
   extractReferences,
   getAnchorHtmlId,
+  normalizeAnchorId,
 } from '@/lib/markdown-anchors';
 import {
   extractImageAnchors,
@@ -65,6 +66,7 @@ interface MarkdownRendererProps {
   documentModel?: DocumentModel;
   editorAnchorBlockIds?: EditorAnchorBlockIds;
   selectedBlockId?: string | null;
+  onEditorActivateBlock?: (blockId: string) => void;
 }
 
 export default function MarkdownRenderer({
@@ -77,6 +79,7 @@ export default function MarkdownRenderer({
   documentModel,
   editorAnchorBlockIds,
   selectedBlockId = null,
+  onEditorActivateBlock,
 }: MarkdownRendererProps) {
   const domMarkersEnabled = useEditorDomMarkersEnabled();
   const [fontSize, setFontSize] = useState<FontSize>('normal');
@@ -718,8 +721,11 @@ export default function MarkdownRenderer({
             
             // Procesar ecuaciones
             if (mathAnchorMatch) {
-              const anchorId = mathAnchorMatch[1];
-              const anchor = anchorsMap.get(anchorId);
+              const anchorId = mathAnchorMatch[1].trim();
+              const normalizedAnchorId = normalizeAnchorId(anchorId);
+              const anchor = anchorsMap.get(normalizedAnchorId) ?? anchorsMap.get(anchorId);
+              const eqBlockId =
+                editorAnchorBlockIds?.eq[normalizedAnchorId] ?? editorAnchorBlockIds?.eq[anchorId];
               
               // El contenido del código es la ecuación LaTeX (sin los $$)
               let equationContent = '';
@@ -749,17 +755,21 @@ export default function MarkdownRenderer({
               
               // Obtener el número de la ecuación (basado en orden de aparición)
               // Si no está en el mapa, calcularlo basándose en el índice
-              const equationNumber = anchor?.number || anchors.findIndex(eq => eq.anchorId === anchorId) + 1 || 1;
+              const equationNumber =
+                anchor?.number ||
+                anchors.findIndex((eq) => eq.anchorId === normalizedAnchorId) + 1 ||
+                1;
               const description = anchor?.description;
               
               return (
                 <EquationAnchor
-                  anchorId={anchorId}
+                  anchorId={normalizedAnchorId}
                   description={description}
                   number={equationNumber}
                   postSlug={slug}
-                  editorBlockId={editorAnchorBlockIds?.eq[anchorId]}
-                  isSelected={selectedBlockId === editorAnchorBlockIds?.eq[anchorId]}
+                  editorBlockId={eqBlockId}
+                  isSelected={selectedBlockId === eqBlockId}
+                  onEditorActivateBlock={onEditorActivateBlock}
                 >
                   <div 
                     className="katex-display"
@@ -810,6 +820,7 @@ export default function MarkdownRenderer({
                   postSlug={slug}
                   editorBlockId={editorAnchorBlockIds?.def[anchorId]}
                   isSelected={selectedBlockId === editorAnchorBlockIds?.def[anchorId]}
+                  onEditorActivateBlock={onEditorActivateBlock}
                 >
                   <EditorDomMarkersProvider enabled={false}>
                     <div
@@ -899,6 +910,7 @@ export default function MarkdownRenderer({
                   postSlug={slug}
                   editorBlockId={editorAnchorBlockIds?.thm[anchorId]}
                   isSelected={selectedBlockId === editorAnchorBlockIds?.thm[anchorId]}
+                  onEditorActivateBlock={onEditorActivateBlock}
                 >
                   <EditorDomMarkersProvider enabled={false}>
                     <div
@@ -988,6 +1000,7 @@ export default function MarkdownRenderer({
                   postSlug={slug}
                   editorBlockId={editorAnchorBlockIds?.prf[anchorId]}
                   isSelected={selectedBlockId === editorAnchorBlockIds?.prf[anchorId]}
+                  onEditorActivateBlock={onEditorActivateBlock}
                 >
                   <EditorDomMarkersProvider enabled={false}>
                     <div

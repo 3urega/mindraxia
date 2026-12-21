@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildEditorAnchorBlockIds, canAttachDomBlockMarker } from './editor-selection';
+import { identifyDocumentBlocks } from './document-blocks';
+import {
+  buildEditorAnchorBlockIds,
+  canAttachDomBlockMarker,
+  preferEquationBlockWhenClickingMath,
+} from './editor-selection';
 
 describe('editor-selection', () => {
   it('mapea anclas del modelo a ids de bloque', () => {
@@ -12,6 +17,18 @@ describe('editor-selection', () => {
     assert.equal(map.eq.uno, 'equation:uno');
     assert.equal(map.def.campo, 'definition:campo');
     assert.equal(map.section['section-intro'], 'section:section-intro');
+  });
+
+  it('prioriza bloque equation al resolver clic en KaTeX dentro de un contenedor', () => {
+    const markdown = ':::theorem{#thm:t|descripción: d}\nVer\n$$\na+b\n$$\n:::';
+    const model = identifyDocumentBlocks(markdown);
+    const theorem = model.blocks.find((b) => b.id === 'theorem:t');
+    const equation = model.blocks.find((b) => b.type === 'equation');
+    assert.ok(theorem);
+    assert.ok(equation);
+    assert.ok(equation!.start >= theorem!.start && equation!.end <= theorem!.end);
+    const resolved = preferEquationBlockWhenClickingMath(theorem!.id, model);
+    assert.equal(resolved, equation!.id);
   });
 
   it('no marca DOM en contenedores ni secciones (hosts canónicos en anclas/headings)', () => {

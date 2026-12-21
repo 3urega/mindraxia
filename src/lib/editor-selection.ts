@@ -1,4 +1,4 @@
-import type { DocumentBlock, DocumentBlockType } from './document-blocks';
+import { findBlockById, type DocumentBlock, type DocumentBlockType, type DocumentModel } from './document-blocks';
 
 const CONTAINER_BLOCK_TYPES = new Set<DocumentBlockType>([
   'definition',
@@ -31,6 +31,43 @@ export function resolveBlockIdFromDomEvent(target: EventTarget | null): string |
     return marked.dataset.mindraxiaBlockId;
   }
   return null;
+}
+
+/** Si el clic cae sobre KaTeX, prioriza un bloque `equation` hijo frente al párrafo contenedor. */
+export function preferEquationBlockWhenClickingMath(
+  blockId: string,
+  model: DocumentModel
+): string {
+  const container = findBlockById(model, blockId);
+  if (!container) return blockId;
+
+  const innerEquations = model.blocks.filter(
+    (block) =>
+      block.type === 'equation' &&
+      block.editable &&
+      block.id !== blockId &&
+      block.start >= container.start &&
+      block.end <= container.end
+  );
+
+  if (innerEquations.length === 0) return blockId;
+  if (innerEquations.length === 1) return innerEquations[0].id;
+
+  const display = innerEquations.filter((block) => block.display !== false);
+  const pool = display.length > 0 ? display : innerEquations;
+  pool.sort((a, b) => a.end - a.start - (b.end - b.start));
+  return pool[0].id;
+}
+
+export function resolveBlockIdForEdit(
+  target: EventTarget | null,
+  model?: DocumentModel
+): string | null {
+  const blockId = resolveBlockIdFromDomEvent(target);
+  if (!blockId) return null;
+  if (!(target instanceof Element) || !model) return blockId;
+  if (!target.closest('.katex, .katex-display')) return blockId;
+  return preferEquationBlockWhenClickingMath(blockId, model);
 }
 
 export interface EditorAnchorBlockIds {

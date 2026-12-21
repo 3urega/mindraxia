@@ -77,8 +77,9 @@ export function previewLatex(draft: string): PreviewStatus {
       .replace(/^\$/, '')
       .replace(/\$$/, '')
       .replace(/^\$\$\{#eq:[^}]+\}/, '')
+      .replace(/\|descripción:[^$]*\$\$?$/, '')
       .trim();
-    katex.renderToString(math, { throwOnError: true, displayMode: true, strict: 'ignore' });
+    katex.renderToString(math, { throwOnError: false, displayMode: true, strict: 'ignore' });
     return 'valid';
   } catch {
     return 'render-error';

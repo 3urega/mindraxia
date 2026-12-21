@@ -73,6 +73,14 @@ function VisualEditorContent({
     [session, refresh]
   );
 
+  const handleOpenBlockEdit = useCallback(
+    (blockId: string) => {
+      session.openEdit(blockId);
+      refresh();
+    },
+    [session, refresh]
+  );
+
   const handleApplyEdit = useCallback(() => {
     session.apply();
     refresh();
@@ -110,6 +118,7 @@ function VisualEditorContent({
       blocks={state.model.blocks}
       selectedId={state.selectedId}
       onSelectBlock={handleSelectBlock}
+      onOpenBlockEdit={handleOpenBlockEdit}
       open
       onClose={onMobilePanelClose}
     />

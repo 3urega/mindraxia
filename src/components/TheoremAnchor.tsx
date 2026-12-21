@@ -11,6 +11,7 @@ interface TheoremAnchorProps {
   postSlug: string;
   editorBlockId?: string;
   isSelected?: boolean;
+  onEditorActivateBlock?: (blockId: string) => void;
 }
 
 export default function TheoremAnchor({
@@ -21,6 +22,7 @@ export default function TheoremAnchor({
   postSlug,
   editorBlockId,
   isSelected = false,
+  onEditorActivateBlock,
 }: TheoremAnchorProps) {
   const [copied, setCopied] = useState(false);
   const htmlId = getTheoremHtmlId(anchorId);
@@ -37,10 +39,17 @@ export default function TheoremAnchor({
     }
   };
 
+  const handleEditorActivate = (event: React.MouseEvent) => {
+    if (!editorBlockId || !onEditorActivateBlock) return;
+    event.stopPropagation();
+    onEditorActivateBlock(editorBlockId);
+  };
+
   return (
     <div
       id={htmlId}
-      data-mindraxia-block-id={editorBlockId}
+      {...(editorBlockId ? { 'data-mindraxia-block-id': editorBlockId } : {})}
+      onDoubleClick={handleEditorActivate}
       className={`group relative my-6 rounded-lg border-2 p-4 ${isSelected ? 'mindraxia-block-selected' : ''}`}
       style={{
         borderColor: 'rgba(34, 197, 94, 0.5)', // green
