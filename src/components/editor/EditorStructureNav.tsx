@@ -16,7 +16,7 @@ const BLOCK_LABELS: Partial<Record<DocumentBlock['type'], string>> = {
   reference: 'Referencia',
   expandable: 'Desplegable',
   code: 'Código',
-  chart: 'Gráfico',
+  chart: 'Gráfico Plotly',
   geogebra: 'GeoGebra',
 };
 
@@ -97,7 +97,20 @@ export default function EditorStructureNav({
   };
 
   const structureBlocks = blocks.filter((b) =>
-    ['paragraph', 'heading', 'equation', 'definition', 'theorem', 'proof', 'section', 'image', 'reference', 'expandable'].includes(b.type)
+    [
+      'paragraph',
+      'heading',
+      'equation',
+      'definition',
+      'theorem',
+      'proof',
+      'section',
+      'image',
+      'reference',
+      'expandable',
+      'chart',
+      'geogebra',
+    ].includes(b.type)
   );
 
   return (

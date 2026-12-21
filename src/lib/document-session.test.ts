@@ -113,4 +113,76 @@ describe('document-session', () => {
     assert.equal(session.getState().selectedId, paragraphs[0].id);
     assert.equal(session.getState().pending?.draft, 'Uno editado');
   });
+
+  it('openEdit en párrafo y apply sustituye solo ese bloque', () => {
+    const markdown = 'Primero.\n\nSegundo.';
+    const session = createDocumentSession(markdown);
+    const paragraphs = session.getState().model.blocks.filter((b) => b.type === 'paragraph');
+    session.openEdit(paragraphs[0].id);
+    assert.equal(session.getState().pending?.editFields, undefined);
+    session.updateDraft('**Primero** editado.');
+    session.apply();
+    assert.match(session.getState().markdown, /\*\*Primero\*\* editado/);
+    assert.match(session.getState().markdown, /Segundo\./);
+  });
+
+  it('openEdit en heading cambia nivel al aplicar', () => {
+    const markdown = '## Título original\n\nCuerpo.';
+    const session = createDocumentSession(markdown);
+    const heading = session.getState().model.blocks.find((b) => b.type === 'heading');
+    assert.ok(heading);
+    session.openEdit(heading!.id);
+    assert.equal(session.getState().pending?.editFields?.kind, 'heading');
+    session.updateEditFields({ headingLevel: 3, body: 'Título nuevo' });
+    session.apply();
+    assert.match(session.getState().markdown, /^### Título nuevo$/m);
+    assert.doesNotMatch(session.getState().markdown, /## Título original/);
+  });
+
+  it('setMarkdown recalcula bloques del modelo', () => {
+    const markdown = '## Título\n\nPárrafo uno.\n\n:::theorem{#thm:x|descripción: T}\nCuerpo\n:::';
+    const session = createDocumentSession(markdown);
+    const next =
+      '## Título\n\nPárrafo uno.\n\nPárrafo dos nuevo.\n\n:::theorem{#thm:x|descripción: T}\nCuerpo\n:::';
+    session.setMarkdown(next);
+    const blocks = session.getState().model.blocks;
+    assert.equal(blocks.filter((b) => b.type === 'paragraph').length, 2);
+    assert.ok(blocks.some((b) => b.type === 'theorem'));
+  });
+
+  it('insertAfterSelected añade tras el bloque seleccionado', () => {
+    const markdown = 'Primero.\n\nSegundo.';
+    const session = createDocumentSession(markdown);
+    const paragraphs = session.getState().model.blocks.filter((b) => b.type === 'paragraph');
+    session.select(paragraphs[0].id);
+    session.insertAfterSelected('Medio.');
+    const state = session.getState();
+    assert.equal(state.markdown, 'Primero.\n\nMedio.\n\nSegundo.');
+    const selected = state.model.blocks.find((b) => b.id === state.selectedId);
+    assert.equal(selected?.source, 'Medio.');
+  });
+
+  it('insertAfterSelected no opera con edición pendiente', () => {
+    const session = createDocumentSession('Uno.');
+    const paragraph = session.getState().model.blocks.find((b) => b.type === 'paragraph');
+    session.select(paragraph!.id);
+    session.openEdit();
+    session.updateDraft('Uno editado');
+    session.insertAfterSelected('Dos.');
+    assert.equal(session.getState().markdown, 'Uno.');
+    assert.equal(session.getState().pending?.draft, 'Uno editado');
+  });
+
+  it('openEdit en marcador section serializa [[section:…]]', () => {
+    const markdown = '[[section:Intro]]\n\nTexto.';
+    const session = createDocumentSession(markdown);
+    const section = session.getState().model.blocks.find((b) => b.type === 'section');
+    assert.ok(section);
+    session.openEdit(section!.id);
+    assert.equal(session.getState().pending?.editFields?.kind, 'sectionMarker');
+    session.updateEditFields({ body: 'Motivación', sectionLevel: 'section' });
+    session.apply();
+    assert.match(session.getState().markdown, /\[\[section:Motivación\]\]/);
+    assert.doesNotMatch(session.getState().markdown, /\[\[section:Intro\]\]/);
+  });
 });

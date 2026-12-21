@@ -49,14 +49,14 @@ Cada bloque editable conserva una correspondencia verificable con su posición e
 
 | Elemento     | Comportamiento                       |
 | ------------ | ------------------------------------ |
-| Párrafo      | Edición de texto y Markdown          |
-| Título       | Edición del texto y nivel            |
+| Párrafo      | Markdown en overlay ancho con vista previa; `updateDraft` / apply por rango |
+| Título       | ATX: nivel H1–H6 + texto (campos). Marcador `[[section:…]]` / `[[subsection:…]]` aparte; preview del preprocesado |
 | Ecuación     | Campos ancla/título + LaTeX (cuerpo) |
 | Definición   | Campos ancla/título + cuerpo Markdown |
 | Teorema      | Campos ancla/título + cuerpo Markdown |
 | Demostración | Campos ancla/título + cuerpo Markdown |
 | Imagen       | Campos ancla/título/alt/URL; subida; vista previa |
-| Gráfico      | Edición de configuración y datos     |
+| Gráfico      | Plotly: JSON del fence + preview; GeoGebra: id material + preview; doble clic o Estructura |
 | Referencia   | Tipo fijo; destino (slug + id), texto, embed; buscador (no prf) |
 | Desplegable  | Campos título + cuerpo Markdown      |
 
@@ -64,11 +64,11 @@ El sistema debe preservar el contenido original y evitar reconstrucciones innece
 
 ## 4. Edición avanzada
 
-Debe existir un modo de edición del documento completo en Markdown.
+En `/admin/posts/[id]/visual`, el modo **Markdown** (conmutador en la cabecera) edita el documento completo con CodeMirror 6; los cambios pasan por `document-session.setMarkdown` y comparten guardado con el modo visual.
 
-Este modo permitirá trabajar directamente con todas las estructuras, expresiones matemáticas y referencias.
+La edición contextual (B04) y el Markdown completo leen y escriben el mismo `Post.content`; no hay segundo almacén.
 
-La edición contextual y la edición avanzada modificarán el mismo contenido y deberán permanecer sincronizadas.
+El editor clásico (`/admin/posts/[id]` + `MarkdownEditor`) permanece como ruta legacy hasta integración B08.
 
 ## 5. Herramientas contextuales
 

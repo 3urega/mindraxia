@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
@@ -238,6 +238,66 @@ export default function MarkdownRenderer({
     },
     [editorMode, selectedBlockId, domMarkersEnabled]
   );
+
+  const headingTitleFromChildren = (children: unknown): string => {
+    if (typeof children === 'string') return children;
+    if (Array.isArray(children)) {
+      return children.map((c) => (typeof c === 'string' ? c : '')).join('');
+    }
+    return '';
+  };
+
+  const resolveHeadingDomBlockId = useCallback(
+    (level: number, node: { position?: unknown } | undefined, titleText: string): string | undefined => {
+      if (!domMarkersEnabled) return undefined;
+      const headingBlock =
+        editorMode && documentModel
+          ? findBlockForAstPosition(documentModel, node?.position as Parameters<typeof findBlockForAstPosition>[1])
+          : undefined;
+      if (headingBlock?.type === 'heading' && canAttachDomBlockMarker(headingBlock)) {
+        return headingBlock.id;
+      }
+      if (level === 2 || level === 3) {
+        const section = sectionsMap.get(titleText.trim());
+        if (section?.id) {
+          return editorAnchorBlockIds?.section[section.id];
+        }
+      }
+      return undefined;
+    },
+    [domMarkersEnabled, editorMode, documentModel, sectionsMap, editorAnchorBlockIds]
+  );
+
+  const wrapFenceEditorBlock = useCallback(
+    (
+      node: { position?: unknown } | undefined,
+      expectedType: 'chart' | 'geogebra',
+      inner: ReactNode
+    ) => {
+      const block =
+        editorMode && documentModel
+          ? findBlockForAstPosition(
+              documentModel,
+              node?.position as Parameters<typeof findBlockForAstPosition>[1]
+            )
+          : undefined;
+      const blockId = block?.type === expectedType ? block.id : undefined;
+      if (!blockId) return inner;
+      return (
+        <div {...addEditorBlockAttributes(blockId, { className: 'rounded-lg' })}>{inner}</div>
+      );
+    },
+    [editorMode, documentModel, addEditorBlockAttributes]
+  );
+
+  const HEADING_STYLES: Record<number, string> = {
+    1: 'text-4xl font-bold text-text-primary mb-4 mt-8',
+    2: 'text-3xl font-bold text-text-primary mb-3 mt-6 scroll-mt-20',
+    3: 'text-2xl font-semibold text-text-primary mb-2 mt-4 scroll-mt-20',
+    4: 'text-xl font-semibold text-text-primary mb-2 mt-3 scroll-mt-20',
+    5: 'text-lg font-medium text-text-primary mb-2 mt-2 scroll-mt-20',
+    6: 'text-base font-medium text-text-primary mb-1 mt-2 scroll-mt-20',
+  };
   
   // Crear mapas de referencias para acceso rápido durante el renderizado
   const referencesMap = new Map(
@@ -341,38 +401,31 @@ export default function MarkdownRenderer({
   const markdownComponents = {
           // Estilos personalizados para elementos markdown
           h1: ({ node, children, ...props }: any) => {
-            const text = typeof children === 'string' 
-              ? children 
-              : Array.isArray(children) 
-                ? children.map((c: any) => typeof c === 'string' ? c : '').join('')
-                : '';
-            const lineProps = addLineAttributes(`# ${text}`, props);
+            const titleText = headingTitleFromChildren(children);
+            const lineProps = addLineAttributes(`# ${titleText}`, props);
+            const domBlockId = resolveHeadingDomBlockId(1, node, titleText);
             return (
-              <h1 className="text-4xl font-bold text-text-primary mb-4 mt-8" {...lineProps}>
+              <h1
+                {...addEditorBlockAttributes(domBlockId, {
+                  className: HEADING_STYLES[1],
+                  ...lineProps,
+                })}
+              >
                 {children}
               </h1>
             );
           },
           h2: ({ node, children, ...props }: any) => {
-            // Buscar si este encabezado corresponde a una sección
-            const titleText = typeof children === 'string' 
-              ? children 
-              : Array.isArray(children) 
-                ? children.map((c: any) => typeof c === 'string' ? c : '').join('')
-                : '';
+            const titleText = headingTitleFromChildren(children);
             const section = sectionsMap.get(titleText.trim());
             const id = section ? section.id : undefined;
-            
-            // Agregar data attributes para mapeo de líneas
             const lineProps = addLineAttributes(`## ${titleText}`, props);
-            const sectionBlockId =
-              domMarkersEnabled && id ? editorAnchorBlockIds?.section[id] : undefined;
-
+            const domBlockId = resolveHeadingDomBlockId(2, node, titleText);
             return (
               <h2
                 id={id}
-                {...addEditorBlockAttributes(sectionBlockId, {
-                  className: 'text-3xl font-bold text-text-primary mb-3 mt-6 scroll-mt-20',
+                {...addEditorBlockAttributes(domBlockId, {
+                  className: HEADING_STYLES[2],
                   ...lineProps,
                 })}
               >
@@ -381,30 +434,66 @@ export default function MarkdownRenderer({
             );
           },
           h3: ({ node, children, ...props }: any) => {
-            // Buscar si este encabezado corresponde a una subsección
-            const titleText = typeof children === 'string' 
-              ? children 
-              : Array.isArray(children) 
-                ? children.map((c: any) => typeof c === 'string' ? c : '').join('')
-                : '';
+            const titleText = headingTitleFromChildren(children);
             const section = sectionsMap.get(titleText.trim());
             const id = section ? section.id : undefined;
-            
-            // Agregar data attributes para mapeo de líneas
             const lineProps = addLineAttributes(`### ${titleText}`, props);
-            const sectionBlockId =
-              domMarkersEnabled && id ? editorAnchorBlockIds?.section[id] : undefined;
-
+            const domBlockId = resolveHeadingDomBlockId(3, node, titleText);
             return (
               <h3
                 id={id}
-                {...addEditorBlockAttributes(sectionBlockId, {
-                  className: 'text-2xl font-semibold text-text-primary mb-2 mt-4 scroll-mt-20',
+                {...addEditorBlockAttributes(domBlockId, {
+                  className: HEADING_STYLES[3],
                   ...lineProps,
                 })}
               >
                 {children}
               </h3>
+            );
+          },
+          h4: ({ node, children, ...props }: any) => {
+            const titleText = headingTitleFromChildren(children);
+            const lineProps = addLineAttributes(`#### ${titleText}`, props);
+            const domBlockId = resolveHeadingDomBlockId(4, node, titleText);
+            return (
+              <h4
+                {...addEditorBlockAttributes(domBlockId, {
+                  className: HEADING_STYLES[4],
+                  ...lineProps,
+                })}
+              >
+                {children}
+              </h4>
+            );
+          },
+          h5: ({ node, children, ...props }: any) => {
+            const titleText = headingTitleFromChildren(children);
+            const lineProps = addLineAttributes(`##### ${titleText}`, props);
+            const domBlockId = resolveHeadingDomBlockId(5, node, titleText);
+            return (
+              <h5
+                {...addEditorBlockAttributes(domBlockId, {
+                  className: HEADING_STYLES[5],
+                  ...lineProps,
+                })}
+              >
+                {children}
+              </h5>
+            );
+          },
+          h6: ({ node, children, ...props }: any) => {
+            const titleText = headingTitleFromChildren(children);
+            const lineProps = addLineAttributes(`###### ${titleText}`, props);
+            const domBlockId = resolveHeadingDomBlockId(6, node, titleText);
+            return (
+              <h6
+                {...addEditorBlockAttributes(domBlockId, {
+                  className: HEADING_STYLES[6],
+                  ...lineProps,
+                })}
+              >
+                {children}
+              </h6>
             );
           },
           p: ({ node, children, ...props }: any) => {
@@ -753,8 +842,18 @@ export default function MarkdownRenderer({
                 const width = 800;
                 const height = 600;
                 const embedUrl = `https://www.geogebra.org/material/iframe/id/${materialId}/width/${width}/height/${height}/border/888888/rc/false/ai/false`;
-                return (
-                  <div className="my-6 rounded-lg overflow-hidden" style={{ borderColor: 'var(--border-glow)', borderWidth: '1px', borderStyle: 'solid', backgroundColor: 'rgba(26, 26, 46, 0.3)' }}>
+                return wrapFenceEditorBlock(
+                  node,
+                  'geogebra',
+                  <div
+                    className="my-6 overflow-hidden rounded-lg"
+                    style={{
+                      borderColor: 'var(--border-glow)',
+                      borderWidth: '1px',
+                      borderStyle: 'solid',
+                      backgroundColor: 'rgba(26, 26, 46, 0.3)',
+                    }}
+                  >
                     <iframe
                       src={embedUrl}
                       width={width}
@@ -1232,25 +1331,19 @@ export default function MarkdownRenderer({
                 // Podríamos añadirlo más adelante si es necesario
                 const description = undefined; // Se podría extraer del JSON si se añade soporte
                 
-                return (
-                  <PlotlyAnchor
-                    anchorId={anchorId}
-                    description={description}
-                    postSlug={slug}
-                  >
-                    <PlotlyDiagram
-                      config={plotlyConfig}
-                      anchorId={anchorId}
-                    />
+                return wrapFenceEditorBlock(
+                  node,
+                  'chart',
+                  <PlotlyAnchor anchorId={anchorId} description={description} postSlug={slug}>
+                    <PlotlyDiagram config={plotlyConfig} anchorId={anchorId} />
                   </PlotlyAnchor>
                 );
               }
-              
-              // Sin ancla, renderizar directamente
-              return (
-                <PlotlyDiagram
-                  config={plotlyConfig}
-                />
+
+              return wrapFenceEditorBlock(
+                node,
+                'chart',
+                <PlotlyDiagram config={plotlyConfig} />
               );
             }
             
@@ -1275,25 +1368,19 @@ export default function MarkdownRenderer({
                 const anchorId = plotly2dAnchorMatch[1];
                 const description = undefined; // Se podría extraer del JSON si se añade soporte
                 
-                return (
-                  <PlotlyAnchor
-                    anchorId={anchorId}
-                    description={description}
-                    postSlug={slug}
-                  >
-                    <PlotlyDiagram
-                      config={plotlyConfig}
-                      anchorId={anchorId}
-                    />
+                return wrapFenceEditorBlock(
+                  node,
+                  'chart',
+                  <PlotlyAnchor anchorId={anchorId} description={description} postSlug={slug}>
+                    <PlotlyDiagram config={plotlyConfig} anchorId={anchorId} />
                   </PlotlyAnchor>
                 );
               }
-              
-              // Sin ancla, renderizar directamente
-              return (
-                <PlotlyDiagram
-                  config={plotlyConfig}
-                />
+
+              return wrapFenceEditorBlock(
+                node,
+                'chart',
+                <PlotlyDiagram config={plotlyConfig} />
               );
             }
             

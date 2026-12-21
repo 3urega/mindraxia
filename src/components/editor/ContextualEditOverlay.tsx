@@ -10,12 +10,15 @@ import type { EditableBlockFields, ReferenceType } from '@/lib/editor-block-comp
 import { anchorIdChanged } from '@/lib/editor-block-compose';
 import { parseReferenceBlock } from '@/lib/editor-reference-compose';
 import type { DocumentBlockType } from '@/lib/document-blocks';
+import { preprocessSections } from '@/lib/section-anchors';
 import ReferenceSelectorModal from '@/components/ReferenceSelectorModal';
 import EquationReference from '@/components/EquationReference';
 import ImageReference from '@/components/ImageReference';
 import DefinitionReference from '@/components/DefinitionReference';
 import TheoremReference from '@/components/TheoremReference';
 import ProofReference from '@/components/ProofReference';
+import PlotlyDiagram from '@/components/PlotlyDiagram';
+import { resolveGeogebraMaterialId } from '@/lib/editor-chart-compose';
 
 function stripEquationDraftForPreview(draft: string): string {
   return draft
@@ -151,10 +154,13 @@ function ContainerBlockPreview({
   draft,
   status,
   panel = false,
+  previewInEditorMode = true,
 }: {
   draft: string;
   status: PreviewStatus;
   panel?: boolean;
+  /** En el overlay conviene false para no anidar hosts editables. */
+  previewInEditorMode?: boolean;
 }) {
   const shellClass = panel
     ? 'flex min-h-[200px] flex-1 flex-col overflow-hidden rounded-lg border p-4 lg:min-h-0'
@@ -187,7 +193,7 @@ function ContainerBlockPreview({
       <p className="mb-2 shrink-0 text-xs uppercase tracking-wide text-text-muted">Vista previa</p>
       <div className={panel ? 'min-h-0 flex-1 overflow-y-auto' : undefined}>
         <div className="prose prose-invert max-w-none text-text-primary">
-          <MarkdownRenderer content={draft} />
+          <MarkdownRenderer content={draft} editorMode={previewInEditorMode} />
         </div>
       </div>
     </div>
@@ -246,7 +252,17 @@ function ImagePreviewPanel({
 type EditFieldsPatch = Partial<
   Pick<
     EditableBlockFields,
-    'anchorIdRaw' | 'description' | 'body' | 'altText' | 'refType' | 'postSlug' | 'embed'
+    | 'anchorIdRaw'
+    | 'description'
+    | 'body'
+    | 'altText'
+    | 'refType'
+    | 'postSlug'
+    | 'embed'
+    | 'headingLevel'
+    | 'sectionLevel'
+    | 'chartLanguage'
+    | 'geogebraMaterialId'
   >
 >;
 
@@ -487,7 +503,7 @@ function ImageSideBySideEditor({
   );
 }
 
-function ContainerSideBySideEditor({
+function MarkdownSideBySideEditor({
   label,
   value,
   onChange,
@@ -512,7 +528,295 @@ function ContainerSideBySideEditor({
           spellCheck={false}
         />
       </div>
-      <ContainerBlockPreview draft={draft} status={previewStatus} panel />
+      <ContainerBlockPreview
+        draft={draft}
+        status={previewStatus}
+        panel
+        previewInEditorMode={false}
+      />
+    </div>
+  );
+}
+
+function ContainerSideBySideEditor({
+  label,
+  value,
+  onChange,
+  draft,
+  previewStatus,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  draft: string;
+  previewStatus: PreviewStatus;
+}) {
+  return (
+    <MarkdownSideBySideEditor
+      label={label}
+      value={value}
+      onChange={onChange}
+      draft={draft}
+      previewStatus={previewStatus}
+    />
+  );
+}
+
+function HeadingSideBySideEditor({
+  editFields,
+  draft,
+  previewStatus,
+  onEditFieldsChange,
+}: {
+  editFields: EditableBlockFields;
+  draft: string;
+  previewStatus: PreviewStatus;
+  onEditFieldsChange: ContextualEditOverlayProps['onEditFieldsChange'];
+}) {
+  return (
+    <div className="grid min-h-[min(42vh,340px)] gap-4 lg:grid-cols-2 lg:items-stretch">
+      <div className="flex min-h-0 flex-col gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm">
+            <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">Nivel</span>
+            <select
+              value={editFields.headingLevel ?? 1}
+              onChange={(e) => onEditFieldsChange({ headingLevel: Number(e.target.value) })}
+              className="w-full rounded-lg border bg-space-primary px-3 py-2 text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+              style={{ borderColor: 'var(--border-glow)' }}
+            >
+              {[1, 2, 3, 4, 5, 6].map((level) => (
+                <option key={level} value={level}>
+                  H{level} ({'#'.repeat(level)})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm sm:col-span-1">
+            <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">Título</span>
+            <input
+              type="text"
+              value={editFields.body}
+              onChange={(e) => onEditFieldsChange({ body: e.target.value })}
+              className="w-full rounded-lg border bg-space-primary px-3 py-2 text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+              style={{ borderColor: 'var(--border-glow)' }}
+            />
+          </label>
+        </div>
+        <p className="text-xs text-text-muted font-mono break-all">{draft}</p>
+      </div>
+      <ContainerBlockPreview
+        draft={draft}
+        status={previewStatus}
+        panel
+        previewInEditorMode={false}
+      />
+    </div>
+  );
+}
+
+function SectionMarkerSideBySideEditor({
+  editFields,
+  draft,
+  previewStatus,
+  onEditFieldsChange,
+}: {
+  editFields: EditableBlockFields;
+  draft: string;
+  previewStatus: PreviewStatus;
+  onEditFieldsChange: ContextualEditOverlayProps['onEditFieldsChange'];
+}) {
+  return (
+    <>
+      <p className="text-sm text-text-muted">
+        El índice usa este marcador; el encabezado visible en el documento puede venir del
+        preprocesado. Si también tienes una línea{' '}
+        <code className="text-star-cyan">##</code> aparte, mantén el texto alineado manualmente.
+      </p>
+      <div className="grid min-h-[min(42vh,340px)] gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="flex min-h-0 flex-col gap-3">
+          <label className="block text-sm">
+            <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">Tipo</span>
+            <select
+              value={editFields.sectionLevel ?? 'section'}
+              onChange={(e) =>
+                onEditFieldsChange({
+                  sectionLevel: e.target.value as 'section' | 'subsection',
+                })
+              }
+              className="w-full rounded-lg border bg-space-primary px-3 py-2 text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+              style={{ borderColor: 'var(--border-glow)' }}
+            >
+              <option value="section">Sección</option>
+              <option value="subsection">Subsección</option>
+            </select>
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">Nombre</span>
+            <input
+              type="text"
+              value={editFields.body}
+              onChange={(e) => onEditFieldsChange({ body: e.target.value })}
+              className="w-full rounded-lg border bg-space-primary px-3 py-2 text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+              style={{ borderColor: 'var(--border-glow)' }}
+            />
+          </label>
+          <p className="text-xs text-text-muted font-mono break-all">{draft}</p>
+        </div>
+        <SectionMarkerPreview draft={draft} status={previewStatus} />
+      </div>
+    </>
+  );
+}
+
+function ChartSideBySideEditor({
+  editFields,
+  previewStatus,
+  onEditFieldsChange,
+}: {
+  editFields: EditableBlockFields;
+  previewStatus: PreviewStatus;
+  onEditFieldsChange: (partial: EditFieldsPatch) => void;
+}) {
+  const shellClass =
+    'flex min-h-[200px] flex-1 flex-col overflow-hidden rounded-lg border p-4 lg:min-h-0';
+  return (
+    <div className="grid min-h-[min(42vh,340px)] gap-4 lg:grid-cols-2 lg:items-stretch">
+      <div className="flex min-h-0 flex-col gap-3">
+        <p className="text-xs text-text-muted">
+          Fence:{' '}
+          <code className="font-mono text-star-cyan">{editFields.chartLanguage ?? 'plotly2d'}</code>
+        </p>
+        <label className="flex min-h-0 flex-1 flex-col gap-1 text-sm">
+          <span className="text-xs uppercase tracking-wide text-text-muted">JSON Plotly</span>
+          <textarea
+            value={editFields.body}
+            onChange={(e) => onEditFieldsChange({ body: e.target.value })}
+            className="min-h-[200px] w-full flex-1 resize-y rounded-lg border bg-space-primary px-3 py-2 font-mono text-sm text-text-primary focus:border-star-cyan focus:outline-none lg:min-h-0 lg:resize-none"
+            style={{ borderColor: 'var(--border-glow)' }}
+            spellCheck={false}
+          />
+        </label>
+      </div>
+      <div className={shellClass} style={previewPanelStyle}>
+        <p className="mb-2 shrink-0 text-xs uppercase tracking-wide text-text-muted">Vista previa</p>
+        {previewStatus === 'incomplete' ? (
+          <p className="text-sm text-amber-300">JSON Plotly inválido o incompleto.</p>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-auto">
+            <PlotlyDiagram config={editFields.body.trim()} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function GeogebraSideBySideEditor({
+  editFields,
+  previewStatus,
+  onEditFieldsChange,
+}: {
+  editFields: EditableBlockFields;
+  previewStatus: PreviewStatus;
+  onEditFieldsChange: (partial: EditFieldsPatch) => void;
+}) {
+  const shellClass =
+    'flex min-h-[200px] flex-1 flex-col overflow-hidden rounded-lg border p-4 lg:min-h-0';
+  const lang = editFields.chartLanguage ?? 'geogebra';
+  const materialId =
+    editFields.geogebraMaterialId ??
+    resolveGeogebraMaterialId(lang, editFields.body) ??
+    '';
+  const embedUrl = materialId
+    ? `https://www.geogebra.org/material/iframe/id/${materialId}/width/640/height/480/border/888888/rc/false/ai/false`
+    : '';
+  return (
+    <div className="grid min-h-[min(42vh,340px)] gap-4 lg:grid-cols-2 lg:items-stretch">
+      <div className="flex flex-col gap-3">
+        <label className="block text-sm">
+          <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">
+            Id material GeoGebra
+          </span>
+          <input
+            type="text"
+            value={materialId}
+            onChange={(e) => {
+              const next = e.target.value.trim();
+              onEditFieldsChange({
+                geogebraMaterialId: next,
+                chartLanguage: next ? `geogebra:${next}` : 'geogebra',
+                body: lang.startsWith('geogebra:') ? editFields.body : next,
+              });
+            }}
+            className="w-full rounded-lg border bg-space-primary px-3 py-2 font-mono text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+            style={{ borderColor: 'var(--border-glow)' }}
+            spellCheck={false}
+          />
+        </label>
+        {!lang.startsWith('geogebra:') && (
+          <label className="block text-sm">
+            <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">
+              Cuerpo del fence (alternativa)
+            </span>
+            <textarea
+              value={editFields.body}
+              onChange={(e) => onEditFieldsChange({ body: e.target.value })}
+              className="min-h-[100px] w-full resize-y rounded-lg border bg-space-primary px-3 py-2 font-mono text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+              style={{ borderColor: 'var(--border-glow)' }}
+              spellCheck={false}
+            />
+          </label>
+        )}
+      </div>
+      <div className={shellClass} style={previewPanelStyle}>
+        <p className="mb-2 shrink-0 text-xs uppercase tracking-wide text-text-muted">Vista previa</p>
+        {previewStatus === 'incomplete' || !embedUrl ? (
+          <p className="text-sm text-amber-300">Indica un id de material válido.</p>
+        ) : (
+          <iframe
+            src={embedUrl}
+            width={640}
+            height={480}
+            className="max-w-full border-0"
+            title="GeoGebra"
+            allowFullScreen
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SectionMarkerPreview({
+  draft,
+  status,
+}: {
+  draft: string;
+  status: PreviewStatus;
+}) {
+  const shellClass =
+    'flex min-h-[200px] flex-1 flex-col overflow-hidden rounded-lg border p-4 lg:min-h-0';
+  if (status === 'incomplete') {
+    return (
+      <div className={shellClass} style={previewPanelStyle}>
+        <p className="mb-2 shrink-0 text-xs uppercase tracking-wide text-text-muted">Vista previa</p>
+        <p className="text-sm text-amber-300">Completa tipo y nombre del marcador.</p>
+      </div>
+    );
+  }
+  const rendered = preprocessSections(draft);
+  return (
+    <div className={shellClass} style={previewPanelStyle}>
+      <p className="mb-2 shrink-0 text-xs uppercase tracking-wide text-text-muted">Vista previa</p>
+      <p className="mb-2 text-xs text-text-muted">
+        Así se verá el encabezado en el documento (preprocesado desde el marcador).
+      </p>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="prose prose-invert max-w-none text-text-primary">
+          <MarkdownRenderer content={rendered} editorMode={false} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -528,6 +832,8 @@ const BLOCK_LABELS: Partial<Record<DocumentBlockType, string>> = {
   reference: 'Referencia',
   section: 'Sección',
   heading: 'Título',
+  chart: 'Gráfico Plotly',
+  geogebra: 'GeoGebra',
 };
 
 interface ContextualEditOverlayProps {
@@ -564,10 +870,19 @@ export default function ContextualEditOverlay({
     editFields!.kind !== 'equationPlain' &&
     editFields!.kind !== 'expandable' &&
     editFields!.kind !== 'image' &&
-    editFields!.kind !== 'reference';
+    editFields!.kind !== 'reference' &&
+    editFields!.kind !== 'heading' &&
+    editFields!.kind !== 'sectionMarker' &&
+    editFields!.kind !== 'chart' &&
+    editFields!.kind !== 'geogebra';
   const showExpandableTitleField = fieldMode && editFields!.kind === 'expandable';
   const isImageField = fieldMode && editFields!.kind === 'image';
   const isReferenceField = fieldMode && editFields!.kind === 'reference';
+  const isHeadingField = fieldMode && editFields!.kind === 'heading';
+  const isSectionMarkerField = fieldMode && editFields!.kind === 'sectionMarker';
+  const isChartField = fieldMode && editFields!.kind === 'chart';
+  const isGeogebraField = fieldMode && editFields!.kind === 'geogebra';
+  const isParagraphField = !fieldMode && blockType === 'paragraph';
   const bodyLabel =
     editFields?.kind === 'equationAnchored'
       ? 'LaTeX'
@@ -582,7 +897,16 @@ export default function ContextualEditOverlay({
       editFields.kind === 'theorem' ||
       editFields.kind === 'proof' ||
       editFields.kind === 'expandable');
-  const useWideLayout = isEquation || showContainerPreview || isImageField || isReferenceField;
+  const useWideLayout =
+    isEquation ||
+    showContainerPreview ||
+    isImageField ||
+    isReferenceField ||
+    isHeadingField ||
+    isSectionMarkerField ||
+    isChartField ||
+    isGeogebraField ||
+    isParagraphField;
 
   return (
     <div
@@ -710,6 +1034,32 @@ export default function ContextualEditOverlay({
                     onRequestUpload={() => setShowImageUploader(true)}
                   />
                 </>
+              ) : isHeadingField ? (
+                <HeadingSideBySideEditor
+                  editFields={editFields!}
+                  draft={draft}
+                  previewStatus={previewStatus}
+                  onEditFieldsChange={onEditFieldsChange}
+                />
+              ) : isSectionMarkerField ? (
+                <SectionMarkerSideBySideEditor
+                  editFields={editFields!}
+                  draft={draft}
+                  previewStatus={previewStatus}
+                  onEditFieldsChange={onEditFieldsChange}
+                />
+              ) : isChartField ? (
+                <ChartSideBySideEditor
+                  editFields={editFields!}
+                  previewStatus={previewStatus}
+                  onEditFieldsChange={onEditFieldsChange}
+                />
+              ) : isGeogebraField ? (
+                <GeogebraSideBySideEditor
+                  editFields={editFields!}
+                  previewStatus={previewStatus}
+                  onEditFieldsChange={onEditFieldsChange}
+                />
               ) : isEquation ? (
                 <EquationSideBySideEditor
                   label={bodyLabel}
@@ -740,27 +1090,33 @@ export default function ContextualEditOverlay({
                 </>
               )}
             </>
+          ) : isEquation ? (
+            <EquationSideBySideEditor
+              label="Markdown / LaTeX original"
+              value={draft}
+              onChange={onDraftChange}
+              draft={draft}
+              previewStatus={previewStatus}
+            />
+          ) : isParagraphField ? (
+            <MarkdownSideBySideEditor
+              label="Contenido"
+              value={draft}
+              onChange={onDraftChange}
+              draft={draft}
+              previewStatus={previewStatus}
+            />
           ) : (
-            isEquation ? (
-              <EquationSideBySideEditor
-                label="Markdown / LaTeX original"
+            <>
+              <label className="block text-xs uppercase tracking-wide text-text-muted">Contenido</label>
+              <textarea
                 value={draft}
-                onChange={onDraftChange}
-                draft={draft}
-                previewStatus={previewStatus}
+                onChange={(e) => onDraftChange(e.target.value)}
+                className="min-h-[140px] w-full resize-y rounded-lg border bg-space-primary px-3 py-2 font-mono text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+                style={{ borderColor: 'var(--border-glow)' }}
+                spellCheck={false}
               />
-            ) : (
-              <>
-                <label className="block text-xs uppercase tracking-wide text-text-muted">Contenido</label>
-                <textarea
-                  value={draft}
-                  onChange={(e) => onDraftChange(e.target.value)}
-                  className="min-h-[140px] w-full resize-y rounded-lg border bg-space-primary px-3 py-2 font-mono text-sm text-text-primary focus:border-star-cyan focus:outline-none"
-                  style={{ borderColor: 'var(--border-glow)' }}
-                  spellCheck={false}
-                />
-              </>
-            )
+            </>
           )}
         </div>
 

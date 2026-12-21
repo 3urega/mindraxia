@@ -1,6 +1,9 @@
 'use client';
 
+import type { MouseEvent } from 'react';
 import Link from 'next/link';
+
+export type EditorViewMode = 'visual' | 'markdown';
 
 interface EditorHeaderProps {
   postId: string;
@@ -13,6 +16,8 @@ interface EditorHeaderProps {
   saveMessage: string;
   error: string;
   onSave: () => void;
+  viewMode: EditorViewMode;
+  onViewModeChange: (mode: EditorViewMode) => void;
   onTogglePanel?: () => void;
   panelOpen?: boolean;
 }
@@ -28,6 +33,8 @@ export default function EditorHeader({
   saveMessage,
   error,
   onSave,
+  viewMode,
+  onViewModeChange,
   onTogglePanel,
   panelOpen,
 }: EditorHeaderProps) {
@@ -35,6 +42,20 @@ export default function EditorHeader({
   if (saving) statusLabel = 'Guardando…';
   else if (isDirty) statusLabel = 'Sin guardar';
   else if (saveMessage) statusLabel = saveMessage;
+
+  const modeLabel =
+    viewMode === 'visual' ? 'Editor visual' : 'Markdown del documento';
+
+  const handleLegacyClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!isDirty) return;
+    if (
+      !window.confirm(
+        'Tienes cambios sin guardar en este editor. Si abres el editor clásico sin guardar, podrías ver una versión antigua. ¿Continuar?'
+      )
+    ) {
+      e.preventDefault();
+    }
+  };
 
   return (
     <header
@@ -45,12 +66,42 @@ export default function EditorHeader({
       }}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-xs uppercase tracking-wide text-text-muted">Editor visual</span>
+        <span className="text-xs uppercase tracking-wide text-text-muted">{modeLabel}</span>
         <h1 className="truncate text-lg font-semibold text-text-primary sm:text-xl">{title}</h1>
         <span className="truncate font-mono text-xs text-text-muted">/{slug}</span>
       </div>
 
       <MotionStatus dirty={isDirty} label={statusLabel} />
+
+      <div
+        className="flex rounded-lg border p-0.5 text-sm"
+        style={{ borderColor: 'var(--border-glow)' }}
+        role="group"
+        aria-label="Modo de edición"
+      >
+        <button
+          type="button"
+          onClick={() => onViewModeChange('visual')}
+          className={`rounded-md px-3 py-1.5 transition-colors ${
+            viewMode === 'visual'
+              ? 'bg-star-cyan/15 text-star-cyan'
+              : 'text-text-muted hover:text-text-secondary'
+          }`}
+        >
+          Visual
+        </button>
+        <button
+          type="button"
+          onClick={() => onViewModeChange('markdown')}
+          className={`rounded-md px-3 py-1.5 transition-colors ${
+            viewMode === 'markdown'
+              ? 'bg-star-cyan/15 text-star-cyan'
+              : 'text-text-muted hover:text-text-secondary'
+          }`}
+        >
+          Markdown
+        </button>
+      </div>
 
       <label className="flex items-center gap-2 text-sm text-text-secondary">
         <input
@@ -63,7 +114,7 @@ export default function EditorHeader({
       </label>
 
       <div className="flex flex-wrap items-center gap-2">
-        {onTogglePanel && (
+        {onTogglePanel && viewMode === 'visual' && (
           <button
             type="button"
             onClick={onTogglePanel}
@@ -75,10 +126,12 @@ export default function EditorHeader({
         )}
         <Link
           href={`/admin/posts/${postId}`}
+          onClick={handleLegacyClick}
           className="rounded-lg border px-3 py-2 text-sm text-text-secondary transition-colors hover:border-star-cyan hover:text-star-cyan"
           style={{ borderColor: 'var(--border-glow)' }}
+          title="Formulario completo con editor clásico"
         >
-          Edición avanzada
+          Editor clásico
         </Link>
         <Link
           href={`/blog/${slug}`}

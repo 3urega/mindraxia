@@ -1,10 +1,12 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { usePostDocument } from '@/lib/use-post-document';
 import { DocumentSessionProvider, useEditorDocumentSession } from '@/components/editor/DocumentSessionProvider';
-import EditorHeader from '@/components/editor/EditorHeader';
+import EditorHeader, { type EditorViewMode } from '@/components/editor/EditorHeader';
+import FullMarkdownEditor from '@/components/editor/FullMarkdownEditor';
+import EditorDocumentArea from '@/components/editor/EditorDocumentArea';
 import EditorDocumentPane from '@/components/editor/EditorDocumentPane';
 import EditorSidePanel from '@/components/editor/EditorSidePanel';
 import VisualEditorShell from '@/components/editor/VisualEditorShell';
@@ -64,6 +66,7 @@ function VisualEditorContent({
   onMobilePanelClose: () => void;
 }) {
   const { state, session, refresh } = useEditorDocumentSession();
+  const [viewMode, setViewMode] = useState<EditorViewMode>('visual');
 
   const handleSelectBlock = useCallback(
     (blockId: string) => {
@@ -120,13 +123,62 @@ function VisualEditorContent({
     await postDoc.save({ contentOverride: md });
   }, [session, postDoc]);
 
+  const handleMarkdownDocumentChange = useCallback(
+    (markdown: string) => {
+      session.setMarkdown(markdown);
+      refresh();
+      postDoc.setContent(markdown);
+    },
+    [session, refresh, postDoc]
+  );
+
+  const handleInsertSnippet = useCallback(
+    (snippet: string) => {
+      if (!state.selectedId || state.pending) return;
+      session.insertAfterSelected(snippet);
+      refresh();
+      postDoc.setContent(session.getState().markdown);
+    },
+    [session, refresh, postDoc, state.selectedId, state.pending]
+  );
+
+  const handleViewModeChange = useCallback(
+    (next: EditorViewMode) => {
+      if (next === viewMode) return;
+      if (state.pending) {
+        if (
+          !window.confirm(
+            'Hay una edición contextual abierta. Se cancelará al cambiar de modo. ¿Continuar?'
+          )
+        ) {
+          return;
+        }
+        session.cancel();
+        refresh();
+      }
+      setViewMode(next);
+    },
+    [viewMode, state.pending, session, refresh]
+  );
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty]);
+
   const sidePanel = (
     <EditorSidePanel
       sections={sections}
       blocks={state.model.blocks}
       selectedId={state.selectedId}
+      hasPendingEdit={Boolean(state.pending)}
       onSelectBlock={handleSelectBlock}
       onOpenBlockEdit={handleOpenBlockEdit}
+      onInsertSnippet={handleInsertSnippet}
       open
       onClose={onMobilePanelClose}
     />
@@ -148,17 +200,29 @@ function VisualEditorContent({
           saveMessage={postDoc.saveMessage}
           error={postDoc.error}
           onSave={() => void handleSave()}
+          viewMode={viewMode}
+          onViewModeChange={handleViewModeChange}
           onTogglePanel={onMobilePanelOpen}
           panelOpen={mobilePanelOpen}
         />
       )}
       documentPane={
-        <EditorDocumentPane
-          content={state.markdown}
-          currentSlug={postDoc.slug}
-          selectedId={state.selectedId}
-          onSectionsChange={setSections}
-        />
+        viewMode === 'visual' ? (
+          <EditorDocumentPane
+            content={state.markdown}
+            currentSlug={postDoc.slug}
+            selectedId={state.selectedId}
+            onSectionsChange={setSections}
+          />
+        ) : (
+          <EditorDocumentArea variant="markdown">
+            <FullMarkdownEditor
+              value={state.markdown}
+              onChange={handleMarkdownDocumentChange}
+              className="h-full"
+            />
+          </EditorDocumentArea>
+        )
       }
       sidePanel={sidePanel}
       mobilePanelOpen={mobilePanelOpen}

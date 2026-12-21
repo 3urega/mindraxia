@@ -89,4 +89,4 @@ El modelo de bloques **no** usa el AST de remark. Fuentes:
 
 - UI shell y selección: `src/components/editor/` + `/admin/posts/[id]/visual` (B03). Edición contextual: B04.
 - Párrafos y delimitadores `$`/`$$` en el segmentador pueden no coincidir con remark en casos raros (véase tabla anterior).
-- CodeMirror sigue fuera de este bloque.
+- Modo Markdown completo en `/visual` (B05): CodeMirror 6 + `document-session`; ver [`editor-issues/B05-advanced-markdown.md`](editor-issues/B05-advanced-markdown.md).

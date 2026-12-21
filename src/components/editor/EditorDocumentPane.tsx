@@ -8,6 +8,7 @@ import {
   shouldIgnoreEditorSelection,
 } from '@/lib/editor-selection';
 import { useEditorDocumentSession } from './DocumentSessionProvider';
+import EditorDocumentArea from './EditorDocumentArea';
 import type { Section } from '@/lib/section-anchors';
 
 interface EditorDocumentPaneProps {
@@ -51,7 +52,7 @@ export default function EditorDocumentPane({
   );
 
   const handlePointerUp = useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
+    (event: React.PointerEvent<HTMLDivElement>) => {
       if (shouldIgnoreEditorSelection(event.target)) return;
 
       const model = session.getState().model;
@@ -91,34 +92,30 @@ export default function EditorDocumentPane({
   );
 
   return (
-    <div
-      id="editor-document-scroll"
-      className="flex-1 overflow-y-auto"
+    <EditorDocumentArea
+      variant="visual"
       onPointerUp={handlePointerUp}
       onDoubleClick={handleDoubleClick}
     >
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
-        <article
-          className={`markdown-body editor-document-canvas rounded-xl border p-6 sm:p-10 transition-shadow ${
-            selectedId ? 'editor-has-selection' : ''
-          }`}
-          style={{
-            borderColor: 'var(--border-glow)',
-            backgroundColor: 'rgba(26, 26, 46, 0.35)',
-          }}
-        >
-          <MarkdownRendererWithExpandables
-            content={content}
-            currentSlug={currentSlug}
-            editorMode
-            documentModel={state.model}
-            editorAnchorBlockIds={anchorBlockIds}
-            selectedBlockId={selectedId}
-            onEditorActivateBlock={handleEditorActivateBlock}
-            onSectionsChangeExternal={onSectionsChange}
-          />
-        </article>
-      </div>
-    </div>
+      <article
+        className={`markdown-body editor-document-canvas w-full p-6 transition-shadow sm:p-10 ${
+          selectedId ? 'editor-has-selection' : ''
+        }`}
+        style={{
+          backgroundColor: 'rgba(26, 26, 46, 0.35)',
+        }}
+      >
+        <MarkdownRendererWithExpandables
+          content={content}
+          currentSlug={currentSlug}
+          editorMode
+          documentModel={state.model}
+          editorAnchorBlockIds={anchorBlockIds}
+          selectedBlockId={selectedId}
+          onEditorActivateBlock={handleEditorActivateBlock}
+          onSectionsChangeExternal={onSectionsChange}
+        />
+      </article>
+    </EditorDocumentArea>
   );
 }

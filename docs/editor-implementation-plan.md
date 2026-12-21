@@ -715,4 +715,8 @@ El plan principal debe mantenerse actualizado.
 
 **B03 — Shell visual:** Done. Ruta `/admin/posts/[id]/visual`. Detalle en [`docs/editor-issues/B03-visual-editor.md`](editor-issues/B03-visual-editor.md).
 
-**B04 — Edición contextual:** In Review. B04-11 + B04-03 (ecuaciones, doble clic). Detalle en [`docs/editor-issues/B04-contextual-editing.md`](editor-issues/B04-contextual-editing.md).
+**B04 — Edición contextual:** Done (B04-01…12, overlay, tipos principales incl. Plotly/GeoGebra). Detalle en [`docs/editor-issues/B04-contextual-editing.md`](editor-issues/B04-contextual-editing.md).
+
+**B05 — Modo avanzado Markdown:** Done. Toggle Visual/Markdown en `/visual`, CodeMirror 6 + sync `document-session`. Detalle en [`docs/editor-issues/B05-advanced-markdown.md`](editor-issues/B05-advanced-markdown.md).
+
+**B06 — Herramientas de escritura:** In Review (slice insertar en pestaña Herramientas). Detalle en [`docs/editor-issues/B06-writing-tools.md`](editor-issues/B06-writing-tools.md).

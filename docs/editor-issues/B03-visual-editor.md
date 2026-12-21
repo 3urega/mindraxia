@@ -168,4 +168,4 @@ El shell usa `document-session`, `identifyDocumentBlocks` y reglas B02-07 de sel
 
 ## Frontera B04
 
-Edición contextual implementada en B04-11/B04-03 (doble clic, overlay, ecuaciones). Shell B03 no incluye edición de párrafos/definiciones.
+B04 cerrado: doble clic + overlay para tipos editables del modelo (ver [`B04-contextual-editing.md`](B04-contextual-editing.md)). B03 aporta shell, selección y panel Estructura; no inserta bloques nuevos.

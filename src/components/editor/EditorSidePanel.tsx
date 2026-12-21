@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import EditorStructureNav from './EditorStructureNav';
+import EditorWritingTools from './EditorWritingTools';
 import type { Section } from '@/lib/section-anchors';
 import type { DocumentBlock } from '@/lib/document-blocks';
 
@@ -19,8 +20,10 @@ interface EditorSidePanelProps {
   sections: Section[];
   blocks: DocumentBlock[];
   selectedId: string | null;
+  hasPendingEdit?: boolean;
   onSelectBlock: (blockId: string) => void;
   onOpenBlockEdit?: (blockId: string) => void;
+  onInsertSnippet?: (snippet: string) => void;
   open: boolean;
   onClose?: () => void;
 }
@@ -29,8 +32,10 @@ export default function EditorSidePanel({
   sections,
   blocks,
   selectedId,
+  hasPendingEdit = false,
   onSelectBlock,
   onOpenBlockEdit,
+  onInsertSnippet,
   open,
   onClose,
 }: EditorSidePanelProps) {
@@ -85,7 +90,14 @@ export default function EditorSidePanel({
             onOpenBlockEdit={onOpenBlockEdit}
           />
         )}
-        {tab !== 'structure' && <PlaceholderTab tab={tab} />}
+        {tab === 'tools' && (
+          <EditorWritingTools
+            selectedId={selectedId}
+            hasPendingEdit={hasPendingEdit}
+            onInsert={(snippet) => onInsertSnippet?.(snippet)}
+          />
+        )}
+        {tab !== 'structure' && tab !== 'tools' && <PlaceholderTab tab={tab} />}
       </div>
     </aside>
   );

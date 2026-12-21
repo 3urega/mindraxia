@@ -10,6 +10,19 @@ import { extractProofAnchors } from './proof-anchors';
 import { extractExpandableSections } from './expandable-anchors';
 import { extractImageAnchors } from './image-anchors';
 import { parseReferenceBlock, serializeReference, type ReferenceType } from './editor-reference-compose';
+import {
+  parseHeadingBlock,
+  parseSectionBlock,
+  serializeHeadingBlock,
+  serializeSectionBlock,
+} from './editor-prose-compose';
+import {
+  parseChartFence,
+  parseGeogebraFence,
+  resolveGeogebraMaterialId,
+  serializeChartFence,
+  serializeGeogebraFence,
+} from './editor-chart-compose';
 
 export type { ReferenceType } from './editor-reference-compose';
 
@@ -21,7 +34,11 @@ export type EditableBlockKind =
   | 'equationPlain'
   | 'expandable'
   | 'image'
-  | 'reference';
+  | 'reference'
+  | 'heading'
+  | 'sectionMarker'
+  | 'chart'
+  | 'geogebra';
 
 export interface EditableBlockFields {
   kind: EditableBlockKind;
@@ -41,6 +58,14 @@ export interface EditableBlockFields {
   postSlug?: string;
   /** Referencia con contenido incrustado. */
   embed?: boolean;
+  /** Nivel ATX 1–6 (solo kind heading). */
+  headingLevel?: number;
+  /** section | subsection (solo kind sectionMarker). */
+  sectionLevel?: 'section' | 'subsection';
+  /** Línea de idioma del fence (plotly2d, plotly3d-anchor:id, geogebra, …). */
+  chartLanguage?: string;
+  /** Id material GeoGebra si el idioma es `geogebra` sin sufijo. */
+  geogebraMaterialId?: string;
 }
 
 const CONTAINER_PREFIX: Record<'definition' | 'theorem' | 'proof', string> = {
@@ -163,6 +188,59 @@ export function parseEditableBlock(
         initialNormalizedAnchorId: '',
       };
     }
+    case 'heading': {
+      const heading = parseHeadingBlock(source);
+      if (!heading) return null;
+      return {
+        kind: 'heading',
+        anchorIdRaw: '',
+        description: '',
+        body: heading.title,
+        altText: '',
+        headingLevel: heading.level,
+        initialNormalizedAnchorId: '',
+      };
+    }
+    case 'section': {
+      const section = parseSectionBlock(source);
+      if (!section) return null;
+      return {
+        kind: 'sectionMarker',
+        anchorIdRaw: '',
+        description: '',
+        body: section.title,
+        altText: '',
+        sectionLevel: section.sectionLevel,
+        initialNormalizedAnchorId: '',
+      };
+    }
+    case 'chart': {
+      const fence = parseChartFence(source);
+      if (!fence) return null;
+      return {
+        kind: 'chart',
+        anchorIdRaw: '',
+        description: '',
+        body: fence.body,
+        altText: '',
+        chartLanguage: fence.language,
+        initialNormalizedAnchorId: '',
+      };
+    }
+    case 'geogebra': {
+      const fence = parseGeogebraFence(source);
+      if (!fence) return null;
+      return {
+        kind: 'geogebra',
+        anchorIdRaw: '',
+        description: '',
+        body: fence.body,
+        altText: '',
+        chartLanguage: fence.language,
+        geogebraMaterialId: resolveGeogebraMaterialId(fence.language, fence.body),
+        initialNormalizedAnchorId: '',
+      };
+    }
     default:
       return null;
   }
@@ -220,6 +298,27 @@ export function serializeEditableBlock(fields: EditableBlockFields): string {
         embed: Boolean(fields.embed),
       });
     }
+    case 'heading': {
+      const level = fields.headingLevel ?? 1;
+      return serializeHeadingBlock({ level, body: fields.body });
+    }
+    case 'sectionMarker': {
+      const sectionLevel = fields.sectionLevel ?? 'section';
+      return serializeSectionBlock({ sectionLevel, body: fields.body });
+    }
+    case 'chart':
+      return serializeChartFence({
+        chartLanguage: fields.chartLanguage ?? 'plotly2d',
+        body: fields.body,
+      });
+    case 'geogebra': {
+      let lang = fields.chartLanguage?.trim() || 'geogebra';
+      if (!lang.startsWith('geogebra')) lang = 'geogebra';
+      if (!lang.includes(':') && fields.geogebraMaterialId?.trim()) {
+        lang = `geogebra:${fields.geogebraMaterialId.trim()}`;
+      }
+      return serializeGeogebraFence({ chartLanguage: lang, body: fields.body });
+    }
     default:
       return fields.body;
   }
@@ -230,6 +329,10 @@ export function anchorIdChanged(fields: EditableBlockFields): boolean {
     fields.kind === 'equationPlain' ||
     fields.kind === 'expandable' ||
     fields.kind === 'reference' ||
+    fields.kind === 'heading' ||
+    fields.kind === 'sectionMarker' ||
+    fields.kind === 'chart' ||
+    fields.kind === 'geogebra' ||
     !fields.initialNormalizedAnchorId
   ) {
     return false;

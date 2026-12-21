@@ -12,6 +12,7 @@ import {
   type DocumentModel,
 } from './document-blocks';
 import { applyOriginalReplacements, replaceOriginalRange } from './document-edit';
+import { findInsertedBlockId, insertAfterBlock } from './document-insert';
 import {
   type EditableBlockFields,
   parseEditableBlock,
@@ -19,6 +20,13 @@ import {
 } from './editor-block-compose';
 import { extractImageAnchors } from './image-anchors';
 import { isValidReferenceDraft } from './editor-reference-compose';
+import { isValidSectionDraft } from './editor-prose-compose';
+import {
+  isValidChartJson,
+  parseChartFence,
+  parseGeogebraFence,
+  resolveGeogebraMaterialId,
+} from './editor-chart-compose';
 
 export type { EditableBlockFields } from './editor-block-compose';
 
@@ -54,7 +62,17 @@ export interface DocumentSession {
     partial: Partial<
       Pick<
         EditableBlockFields,
-        'anchorIdRaw' | 'description' | 'body' | 'altText' | 'refType' | 'postSlug' | 'embed'
+        | 'anchorIdRaw'
+        | 'description'
+        | 'body'
+        | 'altText'
+        | 'refType'
+        | 'postSlug'
+        | 'embed'
+        | 'headingLevel'
+        | 'sectionLevel'
+        | 'chartLanguage'
+        | 'geogebraMaterialId'
       >
     >
   ) => DocumentSessionState;
@@ -62,6 +80,7 @@ export interface DocumentSession {
   cancel: () => DocumentSessionState;
   replaceBlock: (blockId: string, nextSource: string) => DocumentSessionState;
   replaceRanges: (replacements: Array<{ start: number; end: number; next: string }>) => DocumentSessionState;
+  insertAfterSelected: (snippet: string) => DocumentSessionState;
 }
 
 function countUnescaped(source: string, token: string): number {
@@ -145,6 +164,21 @@ export function previewDraftForBlock(blockType: DocumentBlockType, draft: string
   }
   if (blockType === 'reference') {
     if (!isValidReferenceDraft(draft)) return 'incomplete';
+    return 'valid';
+  }
+  if (blockType === 'section') {
+    if (!isValidSectionDraft(draft)) return 'incomplete';
+    return 'valid';
+  }
+  if (blockType === 'chart') {
+    const body = parseChartFence(draft)?.body ?? draft;
+    if (!isValidChartJson(body)) return 'incomplete';
+    return 'valid';
+  }
+  if (blockType === 'geogebra') {
+    const fence = parseGeogebraFence(draft);
+    if (!fence) return 'incomplete';
+    if (!resolveGeogebraMaterialId(fence.language, fence.body)) return 'incomplete';
     return 'valid';
   }
   return 'valid';
@@ -305,6 +339,30 @@ export function createDocumentSession(initialMarkdown: string): DocumentSession 
     replaceRanges(replacements) {
       const markdown = applyOriginalReplacements(state.markdown, replacements);
       state = rebuild(markdown, state.selectedId, null, 'applied', 'idle');
+      return state;
+    },
+
+    insertAfterSelected(snippet: string) {
+      if (state.pending) return state;
+      const block = state.selectedId
+        ? findBlockById(state.model, state.selectedId) ?? null
+        : null;
+      const { markdown, insertStart, insertEnd } = insertAfterBlock(
+        state.markdown,
+        block,
+        snippet
+      );
+      const nextModel = identifyDocumentBlocks(markdown);
+      const selectedId = findInsertedBlockId(nextModel, insertStart, insertEnd);
+      state = {
+        markdown,
+        model: nextModel,
+        selectedId,
+        pending: null,
+        lifecycle: 'applied',
+        previewStatus: 'idle',
+        documentValidity: documentValidityOf(markdown),
+      };
       return state;
     },
   };
