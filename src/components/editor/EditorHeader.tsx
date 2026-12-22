@@ -1,7 +1,18 @@
 'use client';
 
-import type { MouseEvent } from 'react';
+import { useState, type MouseEvent } from 'react';
 import Link from 'next/link';
+
+const MARKDOWN_SHORTCUTS = [
+  { keys: 'Ctrl+B', action: 'Negrita' },
+  { keys: 'Ctrl+I', action: 'Cursiva' },
+  { keys: 'Ctrl+U', action: 'Subrayado' },
+  { keys: 'Ctrl+Shift+S', action: 'Tachado' },
+  { keys: 'Ctrl+K', action: 'Enlace' },
+  { keys: 'Ctrl+Shift+7', action: 'Lista con viñetas' },
+  { keys: 'Ctrl+Shift+8', action: 'Lista numerada' },
+  { keys: '/', action: 'Menú de inserción de bloques' },
+];
 
 export type EditorViewMode = 'visual' | 'markdown';
 
@@ -38,6 +49,7 @@ export default function EditorHeader({
   onTogglePanel,
   panelOpen,
 }: EditorHeaderProps) {
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   let statusLabel = 'Guardado';
   if (saving) statusLabel = 'Guardando…';
   else if (isDirty) statusLabel = 'Sin guardar';
@@ -114,6 +126,37 @@ export default function EditorHeader({
       </label>
 
       <div className="flex flex-wrap items-center gap-2">
+        {viewMode === 'markdown' && (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen((open) => !open)}
+              className="rounded-lg border px-3 py-2 text-sm text-text-secondary transition-colors hover:text-star-cyan"
+              style={{ borderColor: 'var(--border-glow)' }}
+            >
+              Atajos
+            </button>
+            {shortcutsOpen && (
+              <div
+                className="absolute right-0 top-full z-50 mt-1 min-w-[15rem] rounded-lg border p-3 text-xs shadow-lg"
+                style={{
+                  borderColor: 'var(--border-glow)',
+                  backgroundColor: 'rgba(18, 18, 32, 0.98)',
+                }}
+              >
+                <p className="mb-2 font-medium text-text-secondary">Modo Markdown</p>
+                <ul className="space-y-1 text-text-muted">
+                  {MARKDOWN_SHORTCUTS.map((item) => (
+                    <li key={item.keys} className="flex justify-between gap-3">
+                      <span>{item.action}</span>
+                      <kbd className="font-mono text-star-cyan">{item.keys}</kbd>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
         {onTogglePanel && viewMode === 'visual' && (
           <button
             type="button"

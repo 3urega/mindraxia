@@ -719,4 +719,6 @@ El plan principal debe mantenerse actualizado.
 
 **B05 — Modo avanzado Markdown:** Done. Toggle Visual/Markdown en `/visual`, CodeMirror 6 + sync `document-session`. Detalle en [`docs/editor-issues/B05-advanced-markdown.md`](editor-issues/B05-advanced-markdown.md).
 
-**B06 — Herramientas de escritura:** In Review (slice insertar en pestaña Herramientas). Detalle en [`docs/editor-issues/B06-writing-tools.md`](editor-issues/B06-writing-tools.md).
+**B06 — Herramientas de escritura:** Done. Panel Herramientas, menú `/` en Markdown, formato y atajos. Detalle en [`docs/editor-issues/B06-writing-tools.md`](editor-issues/B06-writing-tools.md).
+
+**B07 — Referencias y herramientas científicas:** In Review (tanda Referencias). Pestaña Referencias operativa (inserción, listado, citas locales); plotly-ancla, entidades y cierre del bloque pendientes. Detalle en [`docs/editor-issues/B07-scientific-tools.md`](editor-issues/B07-scientific-tools.md).

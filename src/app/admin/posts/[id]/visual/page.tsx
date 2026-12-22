@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { usePostDocument } from '@/lib/use-post-document';
 import { DocumentSessionProvider, useEditorDocumentSession } from '@/components/editor/DocumentSessionProvider';
@@ -15,6 +15,8 @@ import type { InsertSnippetOptions } from '@/components/editor/EditorWritingTool
 import ReferenceSelectorModal from '@/components/ReferenceSelectorModal';
 import ImageUploader from '@/components/ImageUploader';
 import { findBlockById } from '@/lib/document-blocks';
+import { findInsertedBlockId, insertAtRange } from '@/lib/document-insert';
+import type { SlashSpecialPayload } from '@/lib/editor-cm-slash-menu';
 import { buildImageAnchorMarkdown, buildReferenceSnippet } from '@/lib/reference-insert';
 import type { Section } from '@/lib/section-anchors';
 
@@ -73,6 +75,8 @@ function VisualEditorContent({
   const [viewMode, setViewMode] = useState<EditorViewMode>('visual');
   const [referenceModalOpen, setReferenceModalOpen] = useState(false);
   const [imageUploaderOpen, setImageUploaderOpen] = useState(false);
+  const markdownInsertRangeRef = useRef<{ from: number; to: number } | null>(null);
+  const pendingOpenEditBlockRef = useRef<string | null>(null);
 
   const handleSelectBlock = useCallback(
     (blockId: string) => {
@@ -138,6 +142,33 @@ function VisualEditorContent({
     [session, refresh, postDoc]
   );
 
+  const insertMarkdownAtRange = useCallback(
+    (snippet: string, range: { from: number; to: number }, openEdit?: boolean) => {
+      const base = session.getState().markdown;
+      const { markdown, insertStart, insertEnd } = insertAtRange(
+        base,
+        range.from,
+        range.to,
+        snippet
+      );
+      session.setMarkdown(markdown);
+      const blockId = findInsertedBlockId(session.getState().model, insertStart, insertEnd);
+      if (blockId) session.select(blockId);
+      refresh();
+      postDoc.setContent(markdown);
+      markdownInsertRangeRef.current = null;
+      if (openEdit && blockId) {
+        if (viewMode === 'visual') {
+          session.openEdit(blockId);
+          refresh();
+        } else {
+          pendingOpenEditBlockRef.current = blockId;
+        }
+      }
+    },
+    [session, refresh, postDoc, viewMode]
+  );
+
   const handleInsertSnippet = useCallback(
     (snippet: string, options?: InsertSnippetOptions) => {
       if (!state.selectedId || state.pending) return;
@@ -147,6 +178,15 @@ function VisualEditorContent({
     },
     [session, refresh, postDoc, state.selectedId, state.pending]
   );
+
+  const handleSlashSpecialAction = useCallback((payload: SlashSpecialPayload) => {
+    markdownInsertRangeRef.current = {
+      from: payload.replaceFrom,
+      to: payload.replaceTo,
+    };
+    if (payload.kind === 'openReferences') setReferenceModalOpen(true);
+    else setImageUploaderOpen(true);
+  }, []);
 
   const handleReferenceSelect = useCallback(
     (
@@ -162,8 +202,29 @@ function VisualEditorContent({
         currentPostSlug: postDoc.slug,
         embed,
       });
-      handleInsertSnippet(snippet, { openEdit: true });
+      const range = markdownInsertRangeRef.current;
+      if (range && viewMode === 'markdown') {
+        insertMarkdownAtRange(snippet, range, true);
+      } else {
+        handleInsertSnippet(snippet, { openEdit: true });
+      }
       setReferenceModalOpen(false);
+    },
+    [handleInsertSnippet, insertMarkdownAtRange, postDoc.slug, viewMode]
+  );
+
+  const handleCiteLocalAnchor = useCallback(
+    (
+      refType: Parameters<typeof buildReferenceSnippet>[0]['refType'],
+      anchorId: string
+    ) => {
+      const snippet = buildReferenceSnippet({
+        refType,
+        targetAnchorId: anchorId,
+        postSlug: postDoc.slug,
+        currentPostSlug: postDoc.slug,
+      });
+      handleInsertSnippet(snippet, { openEdit: true });
     },
     [handleInsertSnippet, postDoc.slug]
   );
@@ -171,10 +232,15 @@ function VisualEditorContent({
   const handleImageUploaded = useCallback(
     (url: string, alt: string, anchorId?: string, description?: string) => {
       const markdown = buildImageAnchorMarkdown(url, alt, anchorId, description);
-      handleInsertSnippet(markdown, { openEdit: Boolean(anchorId) });
+      const range = markdownInsertRangeRef.current;
+      if (range && viewMode === 'markdown') {
+        insertMarkdownAtRange(markdown, range, Boolean(anchorId));
+      } else {
+        handleInsertSnippet(markdown, { openEdit: Boolean(anchorId) });
+      }
       setImageUploaderOpen(false);
     },
-    [handleInsertSnippet]
+    [handleInsertSnippet, insertMarkdownAtRange, viewMode]
   );
 
   const handleViewModeChange = useCallback(
@@ -197,6 +263,14 @@ function VisualEditorContent({
   );
 
   useEffect(() => {
+    if (viewMode !== 'visual' || !pendingOpenEditBlockRef.current) return;
+    const blockId = pendingOpenEditBlockRef.current;
+    pendingOpenEditBlockRef.current = null;
+    session.openEdit(blockId);
+    refresh();
+  }, [viewMode, session, refresh]);
+
+  useEffect(() => {
     if (!isDirty) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -214,8 +288,15 @@ function VisualEditorContent({
       onSelectBlock={handleSelectBlock}
       onOpenBlockEdit={handleOpenBlockEdit}
       onInsertSnippet={handleInsertSnippet}
-      onOpenReferences={() => setReferenceModalOpen(true)}
-      onOpenImageUpload={() => setImageUploaderOpen(true)}
+      onOpenReferences={() => {
+        markdownInsertRangeRef.current = null;
+        setReferenceModalOpen(true);
+      }}
+      onOpenImageUpload={() => {
+        markdownInsertRangeRef.current = null;
+        setImageUploaderOpen(true);
+      }}
+      onCiteLocalAnchor={handleCiteLocalAnchor}
       open
       onClose={onMobilePanelClose}
     />
@@ -256,6 +337,7 @@ function VisualEditorContent({
             <FullMarkdownEditor
               value={state.markdown}
               onChange={handleMarkdownDocumentChange}
+              onSlashSpecialAction={handleSlashSpecialAction}
               className="h-full"
             />
           </EditorDocumentArea>
@@ -282,14 +364,20 @@ function VisualEditorContent({
         onSelectTheorem={(anchorId, targetSlug, embed) =>
           handleReferenceSelect('thm', anchorId, targetSlug, embed)
         }
-        onClose={() => setReferenceModalOpen(false)}
+        onClose={() => {
+          markdownInsertRangeRef.current = null;
+          setReferenceModalOpen(false);
+        }}
       />
     )}
     {imageUploaderOpen && (
       <ImageUploader
         postId={postId}
         onSelect={handleImageUploaded}
-        onClose={() => setImageUploaderOpen(false)}
+        onClose={() => {
+          markdownInsertRangeRef.current = null;
+          setImageUploaderOpen(false);
+        }}
       />
     )}
     {pending && pendingBlock && (

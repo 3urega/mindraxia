@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { findBlockById, identifyDocumentBlocks } from './document-blocks';
-import { computeInsertOffset, findInsertedBlockId, insertAfterBlock } from './document-insert';
+import {
+  computeInsertOffset,
+  findInsertedBlockId,
+  insertAfterBlock,
+  insertAtRange,
+} from './document-insert';
 
 describe('document-insert', () => {
   it('documento vacío: inserta al inicio', () => {
@@ -35,6 +40,25 @@ describe('document-insert', () => {
       markdown,
       ':::theorem{#thm:x|descripción: T}\nCuerpo\n:::\n\nIntermedio.\n\nFin'
     );
+  });
+
+  it('insertAtRange reemplaza comando slash por plantilla', () => {
+    const base = 'Intro\n/def';
+    const slashFrom = base.lastIndexOf('/');
+    const { markdown, insertText } = insertAtRange(
+      base,
+      slashFrom,
+      base.length,
+      ':::theorem{#thm:x|descripción: T}\nCuerpo\n:::'
+    );
+    assert.match(insertText, /^(\n|:::)/);
+    assert.doesNotMatch(markdown, /\/def/);
+    assert.match(markdown, /:::theorem/);
+  });
+
+  it('insertAtRange en línea vacía inserta bloque sin prefijo extra', () => {
+    const { markdown } = insertAtRange('', 0, 0, '## Título');
+    assert.equal(markdown, '## Título');
   });
 
   it('findInsertedBlockId selecciona el bloque nuevo', () => {

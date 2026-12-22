@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/document-blocks.test.ts src/lib/document-edit.test.ts src/lib/document-insert.test.ts src/lib/document-session.test.ts src/lib/reference-insert.test.ts src/lib/editor-block-compose.test.ts src/lib/editor-prose-compose.test.ts src/lib/editor-chart-compose.test.ts src/lib/editor-reference-compose.test.ts src/lib/editor-selection.test.ts src/lib/markdown-preprocess.test.ts src/lib/source-map.test.ts",
+    "test": "tsx --test src/lib/document-blocks.test.ts src/lib/document-edit.test.ts src/lib/document-insert.test.ts src/lib/document-session.test.ts src/lib/reference-insert.test.ts src/lib/editor-local-anchors.test.ts src/lib/editor-markdown-format.test.ts src/lib/editor-block-compose.test.ts src/lib/editor-prose-compose.test.ts src/lib/editor-chart-compose.test.ts src/lib/editor-reference-compose.test.ts src/lib/editor-selection.test.ts src/lib/markdown-preprocess.test.ts src/lib/source-map.test.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",

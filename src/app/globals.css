@@ -327,3 +327,49 @@ select option:hover {
   outline-offset: 3px;
   box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.12);
 }
+
+.mindraxia-slash-menu {
+  display: none;
+  position: absolute;
+  z-index: 40;
+  max-height: 16rem;
+  min-width: 14rem;
+  overflow-y: auto;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-glow);
+  background: rgba(18, 18, 32, 0.98);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  padding: 0.25rem;
+}
+
+.mindraxia-slash-menu button {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: transparent;
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.mindraxia-slash-menu button strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.mindraxia-slash-menu button span {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.mindraxia-slash-menu button.is-selected,
+.mindraxia-slash-menu button:hover {
+  background: rgba(34, 211, 238, 0.08);
+  color: var(--star-cyan);
+}

@@ -252,6 +252,78 @@ export const INSERT_SNIPPET_ACTIONS: InsertSnippetAction[] = [
     openEditAfter: false,
   },
   {
+    id: 'equationTagged',
+    group: 'math',
+    kind: 'snippet',
+    label: 'Ecuación numerada',
+    description: 'Display con \\tag',
+    snippet: '$$\nE = mc^2 \\tag{1}\n$$',
+    openEditAfter: false,
+  },
+  {
+    id: 'limit',
+    group: 'math',
+    kind: 'snippet',
+    label: 'Límite',
+    description: 'Límite de cociente',
+    snippet: '$$\n\\lim\\limits_{x \\to a} \\frac{f(x)}{g(x)}\n$$',
+    openEditAfter: false,
+  },
+  {
+    id: 'derivative',
+    group: 'math',
+    kind: 'snippet',
+    label: 'Derivada',
+    description: 'd/dx',
+    snippet: '$$\n\\frac{d}{dx}f(x)\n$$',
+    openEditAfter: false,
+  },
+  {
+    id: 'sqrt',
+    group: 'math',
+    kind: 'snippet',
+    label: 'Raíz cuadrada',
+    description: 'Sqrt',
+    snippet: '$$\n\\sqrt{x}\n$$',
+    openEditAfter: false,
+  },
+  {
+    id: 'power',
+    group: 'math',
+    kind: 'snippet',
+    label: 'Potencia',
+    description: 'x^n',
+    snippet: '$$\nx^{n}\n$$',
+    openEditAfter: false,
+  },
+  {
+    id: 'log',
+    group: 'math',
+    kind: 'snippet',
+    label: 'Logaritmo',
+    description: 'log(x)',
+    snippet: '$$\n\\log(x)\n$$',
+    openEditAfter: false,
+  },
+  {
+    id: 'exp',
+    group: 'math',
+    kind: 'snippet',
+    label: 'Exponencial',
+    description: 'e^x',
+    snippet: '$$\ne^{x}\n$$',
+    openEditAfter: false,
+  },
+  {
+    id: 'product',
+    group: 'math',
+    kind: 'snippet',
+    label: 'Productoria',
+    description: 'Prod con índices',
+    snippet: '$$\n\\prod_{i=1}^{n} a_i\n$$',
+    openEditAfter: false,
+  },
+  {
     id: 'plotly2d',
     group: 'charts',
     kind: 'snippet',
@@ -315,4 +387,42 @@ export function getGroupedInsertSnippetActions(): InsertSnippetGroup[] {
     label: INSERT_SNIPPET_GROUP_LABELS[id],
     actions: INSERT_SNIPPET_ACTIONS.filter((action) => action.group === id),
   })).filter((group) => group.actions.length > 0);
+}
+
+const SLASH_SEARCH_ALIASES: Record<string, string[]> = {
+  definition: ['def', 'definicion', 'definición'],
+  theorem: ['thm', 'teorema'],
+  proof: ['prf', 'demostracion', 'demostración', 'demo'],
+  equationAnchor: ['eq', 'ecuacion', 'ecuación', 'ancla'],
+  openReferences: ['referencia', 'ref', 'enlace'],
+  imageUpload: ['imagen', 'subir', 'upload'],
+  expand: ['desplegable', 'expand'],
+  plotly2d: ['grafico', 'gráfico', 'plot'],
+  geogebra: ['geo'],
+};
+
+export interface SlashMenuItem extends InsertSnippetAction {
+  searchText: string;
+}
+
+export function getSlashMenuActions(): SlashMenuItem[] {
+  return INSERT_SNIPPET_ACTIONS.map((action) => {
+    const aliases = SLASH_SEARCH_ALIASES[action.id] ?? [];
+    const searchText = [action.id, action.label, action.description, ...aliases]
+      .join(' ')
+      .toLowerCase();
+    return { ...action, searchText };
+  });
+}
+
+export function filterSlashMenuActions(query: string): SlashMenuItem[] {
+  const items = getSlashMenuActions();
+  const q = query.trim().toLowerCase();
+  if (!q) return items;
+  return items.filter(
+    (item) =>
+      item.searchText.includes(q) ||
+      item.id.toLowerCase().includes(q) ||
+      q.split(/\s+/).every((token) => item.searchText.includes(token))
+  );
 }

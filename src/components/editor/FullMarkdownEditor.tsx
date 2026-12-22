@@ -1,12 +1,18 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { EditorState, Prec } from '@codemirror/state';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdown } from '@codemirror/lang-markdown';
 import { EditorView, keymap, lineNumbers, drawSelection } from '@codemirror/view';
 import { mindraxiaEditorTheme } from '@/lib/editor-cm-theme';
 import { mindraxiaCmHighlights } from '@/lib/editor-cm-mindraxia-highlight';
+import { mindraxiaFormatKeymap } from '@/lib/editor-cm-format';
+import {
+  createSlashMenuExtensions,
+  setSlashSpecialHandler,
+  type SlashSpecialPayload,
+} from '@/lib/editor-cm-slash-menu';
 
 const ON_CHANGE_DEBOUNCE_MS = 200;
 
@@ -15,6 +21,7 @@ export interface FullMarkdownEditorProps {
   onChange: (value: string) => void;
   readOnly?: boolean;
   className?: string;
+  onSlashSpecialAction?: (payload: SlashSpecialPayload) => void;
 }
 
 export default function FullMarkdownEditor({
@@ -22,13 +29,23 @@ export default function FullMarkdownEditor({
   onChange,
   readOnly = false,
   className = '',
+  onSlashSpecialAction,
 }: FullMarkdownEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onSlashRef = useRef(onSlashSpecialAction);
+  onSlashRef.current = onSlashSpecialAction;
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skipExternalSyncRef = useRef(false);
+
+  const slashExtensions = useMemo(() => createSlashMenuExtensions(), []);
+
+  useEffect(() => {
+    setSlashSpecialHandler((payload) => onSlashRef.current?.(payload));
+    return () => setSlashSpecialHandler(undefined);
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -40,8 +57,10 @@ export default function FullMarkdownEditor({
         drawSelection(),
         history(),
         keymap.of([...defaultKeymap, ...historyKeymap]),
+        Prec.high(keymap.of(mindraxiaFormatKeymap)),
         markdown(),
         ...mindraxiaCmHighlights,
+        ...slashExtensions,
         mindraxiaEditorTheme,
         EditorView.lineWrapping,
         EditorView.updateListener.of((update) => {
@@ -70,7 +89,7 @@ export default function FullMarkdownEditor({
       viewRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- montaje único; sync externo en efecto aparte
-  }, [readOnly]);
+  }, [readOnly, slashExtensions]);
 
   useEffect(() => {
     const view = viewRef.current;

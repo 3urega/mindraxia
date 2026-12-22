@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import EditorStructureNav from './EditorStructureNav';
 import EditorWritingTools, { type InsertSnippetOptions } from './EditorWritingTools';
+import EditorReferencesPanel from './EditorReferencesPanel';
+import type { ReferenceType } from '@/lib/editor-reference-compose';
 import type { Section } from '@/lib/section-anchors';
 import type { DocumentBlock } from '@/lib/document-blocks';
 
@@ -26,6 +28,7 @@ interface EditorSidePanelProps {
   onInsertSnippet?: (snippet: string, options?: InsertSnippetOptions) => void;
   onOpenReferences?: () => void;
   onOpenImageUpload?: () => void;
+  onCiteLocalAnchor?: (refType: ReferenceType, anchorId: string) => void;
   open: boolean;
   onClose?: () => void;
 }
@@ -40,6 +43,7 @@ export default function EditorSidePanel({
   onInsertSnippet,
   onOpenReferences,
   onOpenImageUpload,
+  onCiteLocalAnchor,
   open,
   onClose,
 }: EditorSidePanelProps) {
@@ -103,7 +107,19 @@ export default function EditorSidePanel({
             onOpenImageUpload={onOpenImageUpload}
           />
         )}
-        {tab !== 'structure' && tab !== 'tools' && <PlaceholderTab tab={tab} />}
+        {tab === 'references' && (
+          <EditorReferencesPanel
+            blocks={blocks}
+            selectedId={selectedId}
+            hasPendingEdit={hasPendingEdit}
+            onSelectBlock={onSelectBlock}
+            onOpenReferences={() => onOpenReferences?.()}
+            onCiteLocalAnchor={(refType, anchorId) => onCiteLocalAnchor?.(refType, anchorId)}
+          />
+        )}
+        {tab !== 'structure' && tab !== 'tools' && tab !== 'references' && (
+          <PlaceholderTab tab={tab} />
+        )}
       </div>
     </aside>
   );

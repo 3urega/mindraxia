@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import ProseFormatToolbar from './ProseFormatToolbar';
 import katex from 'katex';
 import Image from 'next/image';
 import ImageUploader from '@/components/ImageUploader';
@@ -516,11 +517,14 @@ function MarkdownSideBySideEditor({
   draft: string;
   previewStatus: PreviewStatus;
 }) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   return (
     <div className="grid min-h-[min(42vh,340px)] gap-4 lg:grid-cols-2 lg:items-stretch">
       <div className="flex min-h-0 flex-col gap-1">
         <label className="block text-xs uppercase tracking-wide text-text-muted">{label}</label>
+        <ProseFormatToolbar value={value} onChange={onChange} textareaRef={textareaRef} />
         <textarea
+          ref={textareaRef}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="min-h-[200px] w-full flex-1 resize-y rounded-lg border bg-space-primary px-3 py-2 font-mono text-sm text-text-primary focus:border-star-cyan focus:outline-none lg:min-h-0 lg:resize-none"
@@ -573,9 +577,15 @@ function HeadingSideBySideEditor({
   previewStatus: PreviewStatus;
   onEditFieldsChange: ContextualEditOverlayProps['onEditFieldsChange'];
 }) {
+  const titleRef = useRef<HTMLInputElement>(null);
   return (
     <div className="grid min-h-[min(42vh,340px)] gap-4 lg:grid-cols-2 lg:items-stretch">
       <div className="flex min-h-0 flex-col gap-3">
+        <ProseFormatToolbar
+          value={editFields.body}
+          onChange={(body) => onEditFieldsChange({ body })}
+          textareaRef={titleRef}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
             <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">Nivel</span>
@@ -595,6 +605,7 @@ function HeadingSideBySideEditor({
           <label className="block text-sm sm:col-span-1">
             <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">Título</span>
             <input
+              ref={titleRef}
               type="text"
               value={editFields.body}
               onChange={(e) => onEditFieldsChange({ body: e.target.value })}

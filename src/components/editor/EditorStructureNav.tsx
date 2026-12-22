@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { Section } from '@/lib/section-anchors';
 import type { DocumentBlock } from '@/lib/document-blocks';
+import { scrollToEditorBlock } from '@/lib/editor-structure-scroll';
 
 const BLOCK_LABELS: Partial<Record<DocumentBlock['type'], string>> = {
   paragraph: 'Párrafo',
@@ -87,13 +88,11 @@ export default function EditorStructureNav({
   const scrollToBlock = (blockId: string) => {
     onSelectBlock(blockId);
     const block = blocks.find((candidate) => candidate.id === blockId);
-    if (!block) return;
-    if (block.type === 'section' && block.anchorId) {
+    if (block?.type === 'section' && block.anchorId) {
       scrollToSection(block.anchorId);
       return;
     }
-    const el = document.querySelector(`[data-mindraxia-block-id="${blockId}"]`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    scrollToEditorBlock(blockId, blocks);
   };
 
   const structureBlocks = blocks.filter((b) =>
