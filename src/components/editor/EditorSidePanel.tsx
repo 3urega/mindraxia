@@ -6,6 +6,11 @@ import EditorWritingTools, { type InsertSnippetOptions } from './EditorWritingTo
 import EditorReferencesPanel from './EditorReferencesPanel';
 import EditorEntitiesPanel from './EditorEntitiesPanel';
 import EditorPostSettingsPanel from './EditorPostSettingsPanel';
+import EditorRelatedPanel from './EditorRelatedPanel';
+import type {
+  AdminPostParent,
+  AssociatedPostSummary,
+} from '@/lib/use-post-document';
 import type { ReferenceType } from '@/lib/editor-reference-compose';
 import type { Section } from '@/lib/section-anchors';
 import type { DocumentBlock } from '@/lib/document-blocks';
@@ -47,6 +52,14 @@ interface EditorSidePanelProps {
     onCategoryIdsChange: (ids: string[]) => void;
     onSubcategoryIdsChange: (ids: string[]) => void;
   };
+  relatedSettings?: {
+    postId: string;
+    parentPostId: string | null;
+    parentPost: AdminPostParent | null;
+    associatedPosts: AssociatedPostSummary[];
+    saving: boolean;
+    onDelete: () => void;
+  };
   open: boolean;
   onClose?: () => void;
 }
@@ -63,6 +76,7 @@ export default function EditorSidePanel({
   onOpenImageUpload,
   onCiteLocalAnchor,
   postSettings,
+  relatedSettings,
   open,
   onClose,
 }: EditorSidePanelProps) {
@@ -164,29 +178,17 @@ export default function EditorSidePanel({
             onSubcategoryIdsChange={postSettings.onSubcategoryIdsChange}
           />
         )}
-        {tab !== 'structure' &&
-          tab !== 'tools' &&
-          tab !== 'references' &&
-          tab !== 'entities' &&
-          tab !== 'post' && <PlaceholderTab tab={tab} />}
+        {tab === 'related' && relatedSettings && (
+          <EditorRelatedPanel
+            postId={relatedSettings.postId}
+            parentPostId={relatedSettings.parentPostId}
+            parentPost={relatedSettings.parentPost}
+            associatedPosts={relatedSettings.associatedPosts}
+            saving={relatedSettings.saving}
+            onDelete={relatedSettings.onDelete}
+          />
+        )}
       </div>
     </aside>
-  );
-}
-
-function PlaceholderTab({ tab }: { tab: PanelTab }) {
-  const titles: Record<PanelTab, string> = {
-    structure: '',
-    tools: 'Herramientas de escritura',
-    references: 'Referencias cruzadas',
-    entities: 'Entidades científicas',
-    post: 'Metadatos del post',
-    related: 'Elementos relacionados',
-  };
-  return (
-    <div className="rounded-lg border border-dashed p-6 text-center text-sm text-text-muted" style={{ borderColor: 'var(--border-glow)' }}>
-      <p className="font-medium text-text-secondary">{titles[tab]}</p>
-      <p className="mt-2">Próximamente (B08+).</p>
-    </div>
   );
 }

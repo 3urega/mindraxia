@@ -3,6 +3,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import { generateSlug } from './utils';
 
+export interface AssociatedPostSummary {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  published: boolean;
+  createdAt: string;
+  publishedAt?: string | null;
+}
+
+export interface AdminPostParent {
+  id: string;
+  title: string;
+  slug: string;
+}
+
 export interface AdminPost {
   id: string;
   title: string;
@@ -13,6 +29,9 @@ export interface AdminPost {
   tags: Array<{ id: string; name: string }>;
   categories?: Array<{ id: string; name: string; slug: string }>;
   subcategories?: Array<{ id: string; name: string; slug: string }>;
+  parentPostId?: string | null;
+  parentPost?: AdminPostParent | null;
+  associatedPosts?: AssociatedPostSummary[];
 }
 
 export interface UsePostDocumentResult {
@@ -41,8 +60,12 @@ export interface UsePostDocumentResult {
   persistedContent: string;
   isDirty: boolean;
   isDirtyWithContent: (liveMarkdown: string) => boolean;
+  parentPostId: string | null;
+  parentPost: AdminPostParent | null;
+  associatedPosts: AssociatedPostSummary[];
   reload: () => Promise<void>;
   save: (options?: { redirectToList?: boolean; contentOverride?: string }) => Promise<boolean>;
+  deletePost: () => Promise<boolean>;
 }
 
 function idsEqual(a: string[], b: string[]): boolean {
@@ -254,6 +277,30 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
     [categoryIds, content, excerpt, postId, published, slug, subcategoryIds, tags, title]
   );
 
+  const deletePost = useCallback(async () => {
+    if (
+      !window.confirm(
+        `¿Estás seguro de que quieres eliminar el post "${title}"? Esta acción no se puede deshacer.`
+      )
+    ) {
+      return false;
+    }
+    setError('');
+    try {
+      const response = await fetch(`/api/posts/${postId}`, { method: 'DELETE' });
+      if (!response.ok) {
+        setError('Error al eliminar el post');
+        return false;
+      }
+      window.location.href = '/admin/posts';
+      return true;
+    } catch (err) {
+      console.error(err);
+      setError('Error al eliminar el post');
+      return false;
+    }
+  }, [postId, title]);
+
   return {
     post,
     loading,
@@ -280,7 +327,11 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
     persistedContent,
     isDirty: isMetadataDirty || content !== persistedContent,
     isDirtyWithContent,
+    parentPostId: post?.parentPostId ?? null,
+    parentPost: post?.parentPost ?? null,
+    associatedPosts: post?.associatedPosts ?? [],
     reload: loadPost,
     save,
+    deletePost,
   };
 }

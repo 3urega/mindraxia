@@ -315,6 +315,14 @@ function VisualEditorContent({
         onCategoryIdsChange: postDoc.setCategoryIds,
         onSubcategoryIdsChange: postDoc.setSubcategoryIds,
       }}
+      relatedSettings={{
+        postId,
+        parentPostId: postDoc.parentPostId,
+        parentPost: postDoc.parentPost,
+        associatedPosts: postDoc.associatedPosts,
+        saving: postDoc.saving,
+        onDelete: () => void postDoc.deletePost(),
+      }}
       open
       onClose={onMobilePanelClose}
     />
