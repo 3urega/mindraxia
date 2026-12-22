@@ -721,4 +721,6 @@ El plan principal debe mantenerse actualizado.
 
 **B06 — Herramientas de escritura:** Done. Panel Herramientas, menú `/` en Markdown, formato y atajos. Detalle en [`docs/editor-issues/B06-writing-tools.md`](editor-issues/B06-writing-tools.md).
 
-**B07 — Referencias y herramientas científicas:** In Review (tanda Referencias). Pestaña Referencias operativa (inserción, listado, citas locales); plotly-ancla, entidades y cierre del bloque pendientes. Detalle en [`docs/editor-issues/B07-scientific-tools.md`](editor-issues/B07-scientific-tools.md).
+**B07 — Referencias y herramientas científicas:** Done. Referencias, Plotly con ancla, entidades e imágenes en `/visual`. Detalle en [`docs/editor-issues/B07-scientific-tools.md`](editor-issues/B07-scientific-tools.md).
+
+**B08 — Integración:** Proposed. Siguiente bloque operativo.

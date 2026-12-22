@@ -17,8 +17,10 @@ import {
   serializeSectionBlock,
 } from './editor-prose-compose';
 import {
+  buildPlotlyFenceLanguage,
   parseChartFence,
   parseGeogebraFence,
+  parsePlotlyFenceLanguage,
   resolveGeogebraMaterialId,
   serializeChartFence,
   serializeGeogebraFence,
@@ -217,14 +219,17 @@ export function parseEditableBlock(
     case 'chart': {
       const fence = parseChartFence(source);
       if (!fence) return null;
+      const plotlyMeta = parsePlotlyFenceLanguage(fence.language);
       return {
         kind: 'chart',
-        anchorIdRaw: '',
+        anchorIdRaw: plotlyMeta.anchorId ?? '',
         description: '',
         body: fence.body,
         altText: '',
         chartLanguage: fence.language,
-        initialNormalizedAnchorId: '',
+        initialNormalizedAnchorId: plotlyMeta.anchorId
+          ? normalizeAnchorId(plotlyMeta.anchorId)
+          : '',
       };
     }
     case 'geogebra': {
@@ -306,11 +311,17 @@ export function serializeEditableBlock(fields: EditableBlockFields): string {
       const sectionLevel = fields.sectionLevel ?? 'section';
       return serializeSectionBlock({ sectionLevel, body: fields.body });
     }
-    case 'chart':
+    case 'chart': {
+      const { dimension } = parsePlotlyFenceLanguage(fields.chartLanguage ?? 'plotly2d');
+      const chartLanguage = buildPlotlyFenceLanguage(
+        dimension,
+        fields.anchorIdRaw.trim() || undefined
+      );
       return serializeChartFence({
-        chartLanguage: fields.chartLanguage ?? 'plotly2d',
+        chartLanguage,
         body: fields.body,
       });
+    }
     case 'geogebra': {
       let lang = fields.chartLanguage?.trim() || 'geogebra';
       if (!lang.startsWith('geogebra')) lang = 'geogebra';

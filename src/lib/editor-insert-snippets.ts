@@ -57,6 +57,11 @@ const PLOTLY_2D_SNIPPET = `\`\`\`plotly2d
 \`\`\`
 `;
 
+const PLOTLY_2D_ANCHOR_SNIPPET = PLOTLY_2D_SNIPPET.replace(
+  '```plotly2d',
+  '```plotly2d-anchor:grafico-ejemplo'
+);
+
 const PLOTLY_3D_SNIPPET = `\`\`\`plotly3d
 {
   "data": [{
@@ -81,6 +86,11 @@ const PLOTLY_3D_SNIPPET = `\`\`\`plotly3d
 }
 \`\`\`
 `;
+
+const PLOTLY_3D_ANCHOR_SNIPPET = PLOTLY_3D_SNIPPET.replace(
+  '```plotly3d',
+  '```plotly3d-anchor:grafico-ejemplo'
+);
 
 const GEOGEBRA_SNIPPET = '```geogebra:XXXXX\n```';
 
@@ -342,6 +352,24 @@ export const INSERT_SNIPPET_ACTIONS: InsertSnippetAction[] = [
     openEditAfter: true,
   },
   {
+    id: 'plotly2dAnchor',
+    group: 'charts',
+    kind: 'snippet',
+    label: 'Plotly 2D con ancla',
+    description: 'Gráfico referenciable en el post',
+    snippet: PLOTLY_2D_ANCHOR_SNIPPET,
+    openEditAfter: true,
+  },
+  {
+    id: 'plotly3dAnchor',
+    group: 'charts',
+    kind: 'snippet',
+    label: 'Plotly 3D con ancla',
+    description: 'Scatter 3D referenciable',
+    snippet: PLOTLY_3D_ANCHOR_SNIPPET,
+    openEditAfter: true,
+  },
+  {
     id: 'geogebra',
     group: 'charts',
     kind: 'snippet',
@@ -398,6 +426,8 @@ const SLASH_SEARCH_ALIASES: Record<string, string[]> = {
   imageUpload: ['imagen', 'subir', 'upload'],
   expand: ['desplegable', 'expand'],
   plotly2d: ['grafico', 'gráfico', 'plot'],
+  plotly2dAnchor: ['grafico-ancla', 'plotly-ancla', 'ancla'],
+  plotly3dAnchor: ['grafico-3d-ancla', 'plotly3d-ancla'],
   geogebra: ['geo'],
 };
 

@@ -19,7 +19,11 @@ import DefinitionReference from '@/components/DefinitionReference';
 import TheoremReference from '@/components/TheoremReference';
 import ProofReference from '@/components/ProofReference';
 import PlotlyDiagram from '@/components/PlotlyDiagram';
-import { resolveGeogebraMaterialId } from '@/lib/editor-chart-compose';
+import {
+  buildPlotlyFenceLanguage,
+  parsePlotlyFenceLanguage,
+  resolveGeogebraMaterialId,
+} from '@/lib/editor-chart-compose';
 
 function stripEquationDraftForPreview(draft: string): string {
   return draft
@@ -691,12 +695,61 @@ function ChartSideBySideEditor({
 }) {
   const shellClass =
     'flex min-h-[200px] flex-1 flex-col overflow-hidden rounded-lg border p-4 lg:min-h-0';
+  const plotlyMeta = parsePlotlyFenceLanguage(editFields.chartLanguage ?? 'plotly2d');
+  const dimension = plotlyMeta.dimension;
+  const anchorPreviewId = editFields.anchorIdRaw.trim() || undefined;
+
+  const setDimension = (next: '2d' | '3d') => {
+    const anchor = editFields.anchorIdRaw.trim() || undefined;
+    onEditFieldsChange({
+      chartLanguage: buildPlotlyFenceLanguage(next, anchor),
+    });
+  };
+
+  const setAnchorId = (anchorIdRaw: string) => {
+    onEditFieldsChange({
+      anchorIdRaw,
+      chartLanguage: buildPlotlyFenceLanguage(dimension, anchorIdRaw.trim() || undefined),
+    });
+  };
+
   return (
     <div className="grid min-h-[min(42vh,340px)] gap-4 lg:grid-cols-2 lg:items-stretch">
       <div className="flex min-h-0 flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block text-sm">
+            <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">
+              Dimensión
+            </span>
+            <select
+              value={dimension}
+              onChange={(e) => setDimension(e.target.value as '2d' | '3d')}
+              className="w-full rounded-lg border bg-space-primary px-3 py-2 text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+              style={{ borderColor: 'var(--border-glow)' }}
+            >
+              <option value="2d">2D</option>
+              <option value="3d">3D</option>
+            </select>
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1 block text-xs uppercase tracking-wide text-text-muted">
+              ID de ancla
+            </span>
+            <input
+              type="text"
+              value={editFields.anchorIdRaw}
+              onChange={(e) => setAnchorId(e.target.value)}
+              placeholder="grafico-ejemplo"
+              className="w-full rounded-lg border bg-space-primary px-3 py-2 font-mono text-sm text-text-primary focus:border-star-cyan focus:outline-none"
+              style={{ borderColor: 'var(--border-glow)' }}
+            />
+          </label>
+        </div>
         <p className="text-xs text-text-muted">
           Fence:{' '}
-          <code className="font-mono text-star-cyan">{editFields.chartLanguage ?? 'plotly2d'}</code>
+          <code className="font-mono text-star-cyan">
+            {buildPlotlyFenceLanguage(dimension, editFields.anchorIdRaw.trim() || undefined)}
+          </code>
         </p>
         <label className="flex min-h-0 flex-1 flex-col gap-1 text-sm">
           <span className="text-xs uppercase tracking-wide text-text-muted">JSON Plotly</span>
@@ -715,7 +768,7 @@ function ChartSideBySideEditor({
           <p className="text-sm text-amber-300">JSON Plotly inválido o incompleto.</p>
         ) : (
           <div className="min-h-0 flex-1 overflow-auto">
-            <PlotlyDiagram config={editFields.body.trim()} />
+            <PlotlyDiagram config={editFields.body.trim()} anchorId={anchorPreviewId} />
           </div>
         )}
       </div>

@@ -35,7 +35,7 @@ Consulta estos documentos **antes** de diseñar o duplicar lógica:
 | [`docs/editor-implementation-plan.md`](docs/editor-implementation-plan.md) | **Al planificar o ejecutar el nuevo editor** | Plan operativo por bloques B01–B09, issues, protocolo de validación y reglas de protección |
 | [`docs/editor-implementation.md`](docs/editor-implementation.md) | **Al implementar el nuevo editor** | Alcance técnico, reglas innegociables, clic en fórmulas, aplicar/cancelar y procedencia de bloques |
 | [`docs/editor-audit.md`](docs/editor-audit.md) | **Antes de cambiar el editor** | Auditoría del editor actual: arquitectura, contratos, reutilización, riesgos y propuesta de integración |
-| [`docs/editor-issues/`](docs/editor-issues/) | **Al trabajar un bloque del editor** | B01–B06 Done; B07 In Review (tanda Referencias); B08+ pendiente |
+| [`docs/editor-issues/`](docs/editor-issues/) | **Al trabajar un bloque del editor** | B01–B07 Done; B08 integración pendiente |
 | [`README.md`](README.md) | Instalación, scripts, estructura básica | Stack, `pnpm dev/build/lint`, layout inicial |
 | [`docs/planificacion.md`](docs/planificacion.md) | Componentes, paleta, roadmap histórico | Concepto visual, rutas, componentes reutilizables, estado antiguo del proyecto. **No sustituye a `docs/vision.md`** |
 | [`docs/database-setup.md`](docs/database-setup.md) | Prisma, migraciones, problemas de BD | Prisma **5.19.1** (no subir a 7), `db push`, troubleshooting |

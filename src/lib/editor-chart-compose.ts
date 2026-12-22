@@ -4,6 +4,36 @@
 
 const FENCE_REGEX = /^```([^\n`]+)\r?\n([\s\S]*?)^```$/m;
 
+export type PlotlyDimension = '2d' | '3d';
+
+export function parsePlotlyFenceLanguage(language: string): {
+  dimension: PlotlyDimension;
+  anchorId?: string;
+} {
+  const trimmed = language.trim();
+  const match2d = /^plotly2d(?:-anchor:(.+))?$/.exec(trimmed);
+  if (match2d) {
+    const anchorId = match2d[1]?.trim();
+    return { dimension: '2d', anchorId: anchorId || undefined };
+  }
+  const match3d = /^plotly3d(?:-anchor:(.+))?$/.exec(trimmed);
+  if (match3d) {
+    const anchorId = match3d[1]?.trim();
+    return { dimension: '3d', anchorId: anchorId || undefined };
+  }
+  return { dimension: '2d' };
+}
+
+export function buildPlotlyFenceLanguage(
+  dimension: PlotlyDimension,
+  anchorId?: string
+): string {
+  const base = dimension === '3d' ? 'plotly3d' : 'plotly2d';
+  const id = anchorId?.trim();
+  if (id) return `${base}-anchor:${id}`;
+  return base;
+}
+
 export function parseChartFence(source: string): { language: string; body: string } | null {
   const trimmed = source.trim();
   const match = FENCE_REGEX.exec(trimmed);

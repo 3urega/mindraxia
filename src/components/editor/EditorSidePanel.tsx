@@ -4,6 +4,7 @@ import { useState } from 'react';
 import EditorStructureNav from './EditorStructureNav';
 import EditorWritingTools, { type InsertSnippetOptions } from './EditorWritingTools';
 import EditorReferencesPanel from './EditorReferencesPanel';
+import EditorEntitiesPanel from './EditorEntitiesPanel';
 import type { ReferenceType } from '@/lib/editor-reference-compose';
 import type { Section } from '@/lib/section-anchors';
 import type { DocumentBlock } from '@/lib/document-blocks';
@@ -117,9 +118,21 @@ export default function EditorSidePanel({
             onCiteLocalAnchor={(refType, anchorId) => onCiteLocalAnchor?.(refType, anchorId)}
           />
         )}
-        {tab !== 'structure' && tab !== 'tools' && tab !== 'references' && (
-          <PlaceholderTab tab={tab} />
+        {tab === 'entities' && (
+          <EditorEntitiesPanel
+            blocks={blocks}
+            selectedId={selectedId}
+            hasPendingEdit={hasPendingEdit}
+            onSelectBlock={onSelectBlock}
+            onOpenBlockEdit={onOpenBlockEdit}
+            onCiteLocalAnchor={(refType, anchorId) => onCiteLocalAnchor?.(refType, anchorId)}
+            onOpenImageUpload={onOpenImageUpload}
+          />
         )}
+        {tab !== 'structure' &&
+          tab !== 'tools' &&
+          tab !== 'references' &&
+          tab !== 'entities' && <PlaceholderTab tab={tab} />}
       </div>
     </aside>
   );
@@ -136,7 +149,7 @@ function PlaceholderTab({ tab }: { tab: PanelTab }) {
   return (
     <div className="rounded-lg border border-dashed p-6 text-center text-sm text-text-muted" style={{ borderColor: 'var(--border-glow)' }}>
       <p className="font-medium text-text-secondary">{titles[tab]}</p>
-      <p className="mt-2">Próximamente en bloques B06–B07.</p>
+      <p className="mt-2">Próximamente (B08+).</p>
     </div>
   );
 }
