@@ -1,19 +1,46 @@
 'use client';
 
-import { INSERT_SNIPPET_ACTIONS } from '@/lib/editor-insert-snippets';
+import {
+  getGroupedInsertSnippetActions,
+  type InsertSnippetAction,
+} from '@/lib/editor-insert-snippets';
+
+export interface InsertSnippetOptions {
+  openEdit?: boolean;
+}
 
 interface EditorWritingToolsProps {
   selectedId: string | null;
   hasPendingEdit: boolean;
-  onInsert: (snippet: string) => void;
+  onInsert: (snippet: string, options?: InsertSnippetOptions) => void;
+  onOpenReferences?: () => void;
+  onOpenImageUpload?: () => void;
 }
 
 export default function EditorWritingTools({
   selectedId,
   hasPendingEdit,
   onInsert,
+  onOpenReferences,
+  onOpenImageUpload,
 }: EditorWritingToolsProps) {
   const canInsert = Boolean(selectedId) && !hasPendingEdit;
+  const groups = getGroupedInsertSnippetActions();
+
+  const handleAction = (action: InsertSnippetAction) => {
+    if (!canInsert) return;
+    if (action.kind === 'openReferences') {
+      onOpenReferences?.();
+      return;
+    }
+    if (action.kind === 'openImageUpload') {
+      onOpenImageUpload?.();
+      return;
+    }
+    if (action.snippet) {
+      onInsert(action.snippet, { openEdit: action.openEditAfter });
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -42,22 +69,31 @@ export default function EditorWritingTools({
         </p>
       )}
 
-      <ul className="space-y-2">
-        {INSERT_SNIPPET_ACTIONS.map((action) => (
-          <li key={action.id}>
-            <button
-              type="button"
-              disabled={!canInsert}
-              onClick={() => onInsert(action.snippet)}
-              className="w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors enabled:hover:border-star-cyan/40 enabled:hover:bg-star-cyan/5 disabled:cursor-not-allowed disabled:opacity-45"
-              style={{ borderColor: 'var(--border-glow)' }}
-            >
-              <span className="font-medium text-text-primary">{action.label}</span>
-              <span className="mt-0.5 block text-xs text-text-muted">{action.description}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {groups.map((group) => (
+        <section key={group.id}>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            {group.label}
+          </h3>
+          <ul className="space-y-2">
+            {group.actions.map((action) => (
+              <li key={action.id}>
+                <button
+                  type="button"
+                  disabled={!canInsert}
+                  onClick={() => handleAction(action)}
+                  className="w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors enabled:hover:border-star-cyan/40 enabled:hover:bg-star-cyan/5 disabled:cursor-not-allowed disabled:opacity-45"
+                  style={{ borderColor: 'var(--border-glow)' }}
+                >
+                  <span className="font-medium text-text-primary">{action.label}</span>
+                  <span className="mt-0.5 block text-xs text-text-muted">
+                    {action.description}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

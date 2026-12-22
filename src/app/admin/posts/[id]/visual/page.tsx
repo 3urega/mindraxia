@@ -11,7 +11,11 @@ import EditorDocumentPane from '@/components/editor/EditorDocumentPane';
 import EditorSidePanel from '@/components/editor/EditorSidePanel';
 import VisualEditorShell from '@/components/editor/VisualEditorShell';
 import ContextualEditOverlay from '@/components/editor/ContextualEditOverlay';
+import type { InsertSnippetOptions } from '@/components/editor/EditorWritingTools';
+import ReferenceSelectorModal from '@/components/ReferenceSelectorModal';
+import ImageUploader from '@/components/ImageUploader';
 import { findBlockById } from '@/lib/document-blocks';
+import { buildImageAnchorMarkdown, buildReferenceSnippet } from '@/lib/reference-insert';
 import type { Section } from '@/lib/section-anchors';
 
 export default function VisualEditorPage() {
@@ -67,6 +71,8 @@ function VisualEditorContent({
 }) {
   const { state, session, refresh } = useEditorDocumentSession();
   const [viewMode, setViewMode] = useState<EditorViewMode>('visual');
+  const [referenceModalOpen, setReferenceModalOpen] = useState(false);
+  const [imageUploaderOpen, setImageUploaderOpen] = useState(false);
 
   const handleSelectBlock = useCallback(
     (blockId: string) => {
@@ -133,13 +139,42 @@ function VisualEditorContent({
   );
 
   const handleInsertSnippet = useCallback(
-    (snippet: string) => {
+    (snippet: string, options?: InsertSnippetOptions) => {
       if (!state.selectedId || state.pending) return;
-      session.insertAfterSelected(snippet);
+      session.insertAfterSelected(snippet, { openEdit: options?.openEdit });
       refresh();
       postDoc.setContent(session.getState().markdown);
     },
     [session, refresh, postDoc, state.selectedId, state.pending]
+  );
+
+  const handleReferenceSelect = useCallback(
+    (
+      refType: Parameters<typeof buildReferenceSnippet>[0]['refType'],
+      anchorId: string,
+      targetPostSlug: string,
+      embed?: boolean
+    ) => {
+      const snippet = buildReferenceSnippet({
+        refType,
+        targetAnchorId: anchorId,
+        postSlug: targetPostSlug,
+        currentPostSlug: postDoc.slug,
+        embed,
+      });
+      handleInsertSnippet(snippet, { openEdit: true });
+      setReferenceModalOpen(false);
+    },
+    [handleInsertSnippet, postDoc.slug]
+  );
+
+  const handleImageUploaded = useCallback(
+    (url: string, alt: string, anchorId?: string, description?: string) => {
+      const markdown = buildImageAnchorMarkdown(url, alt, anchorId, description);
+      handleInsertSnippet(markdown, { openEdit: Boolean(anchorId) });
+      setImageUploaderOpen(false);
+    },
+    [handleInsertSnippet]
   );
 
   const handleViewModeChange = useCallback(
@@ -179,6 +214,8 @@ function VisualEditorContent({
       onSelectBlock={handleSelectBlock}
       onOpenBlockEdit={handleOpenBlockEdit}
       onInsertSnippet={handleInsertSnippet}
+      onOpenReferences={() => setReferenceModalOpen(true)}
+      onOpenImageUpload={() => setImageUploaderOpen(true)}
       open
       onClose={onMobilePanelClose}
     />
@@ -229,6 +266,32 @@ function VisualEditorContent({
       onMobilePanelOpen={onMobilePanelOpen}
       onMobilePanelClose={onMobilePanelClose}
     />
+    {referenceModalOpen && (
+      <ReferenceSelectorModal
+        postId={postId}
+        currentPostSlug={postDoc.slug}
+        onSelectEquation={(anchorId, targetSlug, embed) =>
+          handleReferenceSelect('eq', anchorId, targetSlug, embed)
+        }
+        onSelectImage={(anchorId, targetSlug, embed) =>
+          handleReferenceSelect('img', anchorId, targetSlug, embed)
+        }
+        onSelectDefinition={(anchorId, targetSlug, embed) =>
+          handleReferenceSelect('def', anchorId, targetSlug, embed)
+        }
+        onSelectTheorem={(anchorId, targetSlug, embed) =>
+          handleReferenceSelect('thm', anchorId, targetSlug, embed)
+        }
+        onClose={() => setReferenceModalOpen(false)}
+      />
+    )}
+    {imageUploaderOpen && (
+      <ImageUploader
+        postId={postId}
+        onSelect={handleImageUploaded}
+        onClose={() => setImageUploaderOpen(false)}
+      />
+    )}
     {pending && pendingBlock && (
       <ContextualEditOverlay
         blockType={pendingBlock.type}

@@ -162,6 +162,21 @@ describe('document-session', () => {
     assert.equal(selected?.source, 'Medio.');
   });
 
+  it('insertAfterSelected con openEdit abre edición contextual', () => {
+    const markdown = 'Primero.\n\nSegundo.';
+    const session = createDocumentSession(markdown);
+    const paragraphs = session.getState().model.blocks.filter((b) => b.type === 'paragraph');
+    session.select(paragraphs[0].id);
+    session.insertAfterSelected(
+      ':::definition{#def:nueva|descripción: …}\nCuerpo.\n:::',
+      { openEdit: true }
+    );
+    const state = session.getState();
+    assert.ok(state.pending);
+    assert.equal(state.pending?.editFields?.kind, 'definition');
+    assert.match(state.pending?.draft ?? '', /#def:nueva/);
+  });
+
   it('insertAfterSelected no opera con edición pendiente', () => {
     const session = createDocumentSession('Uno.');
     const paragraph = session.getState().model.blocks.find((b) => b.type === 'paragraph');

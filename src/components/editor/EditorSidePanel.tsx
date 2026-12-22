@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import EditorStructureNav from './EditorStructureNav';
-import EditorWritingTools from './EditorWritingTools';
+import EditorWritingTools, { type InsertSnippetOptions } from './EditorWritingTools';
 import type { Section } from '@/lib/section-anchors';
 import type { DocumentBlock } from '@/lib/document-blocks';
 
@@ -23,7 +23,9 @@ interface EditorSidePanelProps {
   hasPendingEdit?: boolean;
   onSelectBlock: (blockId: string) => void;
   onOpenBlockEdit?: (blockId: string) => void;
-  onInsertSnippet?: (snippet: string) => void;
+  onInsertSnippet?: (snippet: string, options?: InsertSnippetOptions) => void;
+  onOpenReferences?: () => void;
+  onOpenImageUpload?: () => void;
   open: boolean;
   onClose?: () => void;
 }
@@ -36,6 +38,8 @@ export default function EditorSidePanel({
   onSelectBlock,
   onOpenBlockEdit,
   onInsertSnippet,
+  onOpenReferences,
+  onOpenImageUpload,
   open,
   onClose,
 }: EditorSidePanelProps) {
@@ -94,7 +98,9 @@ export default function EditorSidePanel({
           <EditorWritingTools
             selectedId={selectedId}
             hasPendingEdit={hasPendingEdit}
-            onInsert={(snippet) => onInsertSnippet?.(snippet)}
+            onInsert={(snippet, options) => onInsertSnippet?.(snippet, options)}
+            onOpenReferences={onOpenReferences}
+            onOpenImageUpload={onOpenImageUpload}
           />
         )}
         {tab !== 'structure' && tab !== 'tools' && <PlaceholderTab tab={tab} />}

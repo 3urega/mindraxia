@@ -80,7 +80,10 @@ export interface DocumentSession {
   cancel: () => DocumentSessionState;
   replaceBlock: (blockId: string, nextSource: string) => DocumentSessionState;
   replaceRanges: (replacements: Array<{ start: number; end: number; next: string }>) => DocumentSessionState;
-  insertAfterSelected: (snippet: string) => DocumentSessionState;
+  insertAfterSelected: (
+    snippet: string,
+    options?: { openEdit?: boolean }
+  ) => DocumentSessionState;
 }
 
 function countUnescaped(source: string, token: string): number {
@@ -207,6 +210,31 @@ function rematchSelection(model: DocumentModel, selectedId: string): string | nu
   return findBlockById(model, selectedId)?.id ?? null;
 }
 
+function beginEditForBlock(
+  current: DocumentSessionState,
+  blockId: string
+): DocumentSessionState {
+  const block = findBlockById(current.model, blockId);
+  if (!block || !block.editable) return current;
+
+  const editFields = parseEditableBlock(block.source, block.type);
+  const draft = editFields ? serializeEditableBlock(editFields) : block.source;
+
+  return {
+    ...current,
+    selectedId: block.id,
+    pending: {
+      blockId: block.id,
+      originalSource: block.source,
+      draft,
+      snapshotMarkdown: current.markdown,
+      editFields: editFields ?? undefined,
+    },
+    lifecycle: 'pending',
+    previewStatus: previewDraftForBlock(block.type, draft),
+  };
+}
+
 export function createDocumentSession(initialMarkdown: string): DocumentSession {
   let state = rebuild(initialMarkdown, null, null, 'idle', 'idle');
 
@@ -230,25 +258,7 @@ export function createDocumentSession(initialMarkdown: string): DocumentSession 
     openEdit(blockId?: string) {
       const targetId = blockId ?? state.selectedId;
       if (!targetId) return state;
-      const block = findBlockById(state.model, targetId);
-      if (!block || !block.editable) return state;
-
-      const editFields = parseEditableBlock(block.source, block.type);
-      const draft = editFields ? serializeEditableBlock(editFields) : block.source;
-
-      state = {
-        ...state,
-        selectedId: block.id,
-        pending: {
-          blockId: block.id,
-          originalSource: block.source,
-          draft,
-          snapshotMarkdown: state.markdown,
-          editFields: editFields ?? undefined,
-        },
-        lifecycle: 'pending',
-        previewStatus: previewDraftForBlock(block.type, draft),
-      };
+      state = beginEditForBlock(state, targetId);
       return state;
     },
 
@@ -342,7 +352,7 @@ export function createDocumentSession(initialMarkdown: string): DocumentSession 
       return state;
     },
 
-    insertAfterSelected(snippet: string) {
+    insertAfterSelected(snippet: string, options?: { openEdit?: boolean }) {
       if (state.pending) return state;
       const block = state.selectedId
         ? findBlockById(state.model, state.selectedId) ?? null
@@ -363,6 +373,9 @@ export function createDocumentSession(initialMarkdown: string): DocumentSession 
         previewStatus: 'idle',
         documentValidity: documentValidityOf(markdown),
       };
+      if (options?.openEdit && selectedId) {
+        state = beginEditForBlock(state, selectedId);
+      }
       return state;
     },
   };
