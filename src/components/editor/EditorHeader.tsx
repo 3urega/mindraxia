@@ -27,6 +27,7 @@ interface EditorHeaderProps {
   saveMessage: string;
   error: string;
   onSave: () => void;
+  onSaveAndExit?: () => void;
   viewMode: EditorViewMode;
   onViewModeChange: (mode: EditorViewMode) => void;
   onTogglePanel?: () => void;
@@ -44,6 +45,7 @@ export default function EditorHeader({
   saveMessage,
   error,
   onSave,
+  onSaveAndExit,
   viewMode,
   onViewModeChange,
   onTogglePanel,
@@ -58,13 +60,21 @@ export default function EditorHeader({
   const modeLabel =
     viewMode === 'visual' ? 'Editor visual' : 'Markdown del documento';
 
+  const confirmLeaveIfDirty = () => {
+    if (!isDirty) return true;
+    return window.confirm(
+      'Tienes cambios sin guardar. Si sales ahora, se perderán. ¿Continuar?'
+    );
+  };
+
   const handleLegacyClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (!isDirty) return;
-    if (
-      !window.confirm(
-        'Tienes cambios sin guardar en este editor. Si abres el editor clásico sin guardar, podrías ver una versión antigua. ¿Continuar?'
-      )
-    ) {
+    if (!confirmLeaveIfDirty()) {
+      e.preventDefault();
+    }
+  };
+
+  const handleBackToListClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!confirmLeaveIfDirty()) {
       e.preventDefault();
     }
   };
@@ -168,6 +178,14 @@ export default function EditorHeader({
           </button>
         )}
         <Link
+          href="/admin/posts"
+          onClick={handleBackToListClick}
+          className="rounded-lg border px-3 py-2 text-sm text-text-secondary transition-colors hover:border-star-cyan hover:text-star-cyan"
+          style={{ borderColor: 'var(--border-glow)' }}
+        >
+          Volver a posts
+        </Link>
+        <Link
           href={`/admin/posts/${postId}`}
           onClick={handleLegacyClick}
           className="rounded-lg border px-3 py-2 text-sm text-text-secondary transition-colors hover:border-star-cyan hover:text-star-cyan"
@@ -193,6 +211,17 @@ export default function EditorHeader({
         >
           Guardar
         </button>
+        {onSaveAndExit && (
+          <button
+            type="button"
+            onClick={onSaveAndExit}
+            disabled={saving || !isDirty}
+            className="rounded-lg border px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-space-secondary/50 disabled:opacity-50"
+            style={{ borderColor: 'var(--border-glow)' }}
+          >
+            Guardar y salir
+          </button>
+        )}
       </div>
 
       {error && (

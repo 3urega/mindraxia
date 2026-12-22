@@ -723,4 +723,4 @@ El plan principal debe mantenerse actualizado.
 
 **B07 — Referencias y herramientas científicas:** Done. Referencias, Plotly con ancla, entidades e imágenes en `/visual`. Detalle en [`docs/editor-issues/B07-scientific-tools.md`](editor-issues/B07-scientific-tools.md).
 
-**B08 — Integración:** Proposed. Siguiente bloque operativo.
+**B08 — Integración:** In Review (tanda metadatos). Tab Post, guardado completo y salida a lista en `/visual`. Detalle en [`docs/editor-issues/B08-integration.md`](editor-issues/B08-integration.md).

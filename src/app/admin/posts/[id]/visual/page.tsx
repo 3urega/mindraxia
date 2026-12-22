@@ -124,13 +124,16 @@ function VisualEditorContent({
   const pending = state.pending;
   const pendingBlock = pending ? findBlockById(state.model, pending.blockId) : undefined;
 
-  const isDirty =
-    state.markdown !== postDoc.persistedContent ||
-    postDoc.published !== postDoc.persistedPublished;
+  const isDirty = postDoc.isDirtyWithContent(state.markdown);
 
   const handleSave = useCallback(async () => {
     const md = session.getState().markdown;
     await postDoc.save({ contentOverride: md });
+  }, [session, postDoc]);
+
+  const handleSaveAndExit = useCallback(async () => {
+    const md = session.getState().markdown;
+    await postDoc.save({ contentOverride: md, redirectToList: true });
   }, [session, postDoc]);
 
   const handleMarkdownDocumentChange = useCallback(
@@ -297,6 +300,21 @@ function VisualEditorContent({
         setImageUploaderOpen(true);
       }}
       onCiteLocalAnchor={handleCiteLocalAnchor}
+      postSettings={{
+        title: postDoc.title,
+        slug: postDoc.slug,
+        excerpt: postDoc.excerpt,
+        tags: postDoc.tags,
+        categoryIds: postDoc.categoryIds,
+        subcategoryIds: postDoc.subcategoryIds,
+        saving: postDoc.saving,
+        onTitleChange: postDoc.handleTitleChange,
+        onSlugChange: postDoc.setSlug,
+        onExcerptChange: postDoc.setExcerpt,
+        onTagsChange: postDoc.setTags,
+        onCategoryIdsChange: postDoc.setCategoryIds,
+        onSubcategoryIdsChange: postDoc.setSubcategoryIds,
+      }}
       open
       onClose={onMobilePanelClose}
     />
@@ -318,6 +336,7 @@ function VisualEditorContent({
           saveMessage={postDoc.saveMessage}
           error={postDoc.error}
           onSave={() => void handleSave()}
+          onSaveAndExit={() => void handleSaveAndExit()}
           viewMode={viewMode}
           onViewModeChange={handleViewModeChange}
           onTogglePanel={onMobilePanelOpen}

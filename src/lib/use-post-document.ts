@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { generateSlug } from './utils';
 
 export interface AdminPost {
   id: string;
@@ -22,15 +23,33 @@ export interface UsePostDocumentResult {
   setContent: (content: string) => void;
   title: string;
   slug: string;
+  excerpt: string;
+  tags: string;
+  categoryIds: string[];
+  subcategoryIds: string[];
+  setTitle: (value: string) => void;
+  setSlug: (value: string) => void;
+  setExcerpt: (value: string) => void;
+  setTags: (value: string) => void;
+  setCategoryIds: (value: string[]) => void;
+  setSubcategoryIds: (value: string[]) => void;
+  handleTitleChange: (newTitle: string) => void;
   published: boolean;
   setPublished: (value: boolean) => void;
   saving: boolean;
   saveMessage: string;
   persistedContent: string;
-  persistedPublished: boolean;
   isDirty: boolean;
+  isDirtyWithContent: (liveMarkdown: string) => boolean;
   reload: () => Promise<void>;
   save: (options?: { redirectToList?: boolean; contentOverride?: string }) => Promise<boolean>;
+}
+
+function idsEqual(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  const sortedA = [...a].sort();
+  const sortedB = [...b].sort();
+  return sortedA.every((id, i) => id === sortedB[i]);
 }
 
 export function usePostDocument(postId: string): UsePostDocumentResult {
@@ -40,14 +59,46 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
   const [content, setContent] = useState('');
   const [persistedContent, setPersistedContent] = useState('');
   const [title, setTitle] = useState('');
+  const [persistedTitle, setPersistedTitle] = useState('');
   const [slug, setSlug] = useState('');
+  const [persistedSlug, setPersistedSlug] = useState('');
+  const [excerpt, setExcerpt] = useState('');
+  const [persistedExcerpt, setPersistedExcerpt] = useState('');
   const [published, setPublished] = useState(false);
   const [persistedPublished, setPersistedPublished] = useState(false);
   const [tags, setTags] = useState('');
+  const [persistedTags, setPersistedTags] = useState('');
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const [persistedCategoryIds, setPersistedCategoryIds] = useState<string[]>([]);
   const [subcategoryIds, setSubcategoryIds] = useState<string[]>([]);
+  const [persistedSubcategoryIds, setPersistedSubcategoryIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
+
+  const applyLoadedPost = useCallback((data: AdminPost) => {
+    const tagsStr = data.tags.map((tag) => tag.name).join(', ');
+    const catIds = data.categories?.map((cat) => cat.id) || [];
+    const subIds = data.subcategories?.map((sub) => sub.id) || [];
+    const excerptStr = data.excerpt || '';
+
+    setPost(data);
+    setTitle(data.title);
+    setPersistedTitle(data.title);
+    setSlug(data.slug);
+    setPersistedSlug(data.slug);
+    setExcerpt(excerptStr);
+    setPersistedExcerpt(excerptStr);
+    setContent(data.content);
+    setPersistedContent(data.content);
+    setPublished(data.published);
+    setPersistedPublished(data.published);
+    setTags(tagsStr);
+    setPersistedTags(tagsStr);
+    setCategoryIds(catIds);
+    setPersistedCategoryIds(catIds);
+    setSubcategoryIds(subIds);
+    setPersistedSubcategoryIds(subIds);
+  }, []);
 
   const loadPost = useCallback(async () => {
     try {
@@ -57,34 +108,45 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
       if (!response.ok) {
         throw new Error('Error al cargar el post');
       }
-      const data: AdminPost & {
-        tags: Array<{ id: string; name: string }>;
-        categories?: Array<{ id: string }>;
-        subcategories?: Array<{ id: string }>;
-      } = await response.json();
-      setPost(data);
-      setTitle(data.title);
-      setSlug(data.slug);
-      setContent(data.content);
-      setPersistedContent(data.content);
-      setPublished(data.published);
-      setPersistedPublished(data.published);
-      setTags(data.tags.map((tag) => tag.name).join(', '));
-      setCategoryIds(data.categories?.map((cat) => cat.id) || []);
-      setSubcategoryIds(data.subcategories?.map((sub) => sub.id) || []);
+      const data: AdminPost = await response.json();
+      applyLoadedPost(data);
     } catch (err) {
       console.error(err);
       setError('Error al cargar el post');
     } finally {
       setLoading(false);
     }
-  }, [postId]);
+  }, [postId, applyLoadedPost]);
 
   useEffect(() => {
     if (postId) {
       void loadPost();
     }
   }, [postId, loadPost]);
+
+  const handleTitleChange = useCallback(
+    (newTitle: string) => {
+      setTitle(newTitle);
+      if (!post || slug === generateSlug(persistedTitle)) {
+        setSlug(generateSlug(newTitle));
+      }
+    },
+    [post, slug, persistedTitle]
+  );
+
+  const isMetadataDirty =
+    title !== persistedTitle ||
+    slug !== persistedSlug ||
+    excerpt !== persistedExcerpt ||
+    tags !== persistedTags ||
+    published !== persistedPublished ||
+    !idsEqual(categoryIds, persistedCategoryIds) ||
+    !idsEqual(subcategoryIds, persistedSubcategoryIds);
+
+  const isDirtyWithContent = useCallback(
+    (liveMarkdown: string) => isMetadataDirty || liveMarkdown !== persistedContent,
+    [isMetadataDirty, persistedContent]
+  );
 
   const save = useCallback(
     async (options?: { redirectToList?: boolean; contentOverride?: string }) => {
@@ -117,7 +179,7 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
           body: JSON.stringify({
             title,
             slug,
-            excerpt: post?.excerpt || undefined,
+            excerpt: excerpt.trim() || undefined,
             content: contentToSave,
             tags: tagsArray,
             categoryIds,
@@ -132,15 +194,45 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
           return false;
         }
 
+        const savedTags =
+          Array.isArray(data.tags) && data.tags.length > 0
+            ? data.tags.map((t: { name: string }) => t.name).join(', ')
+            : tags;
+
         setContent(contentToSave);
         setPersistedContent(contentToSave);
-        setPersistedPublished(published);
+        setTitle(data.title ?? title);
+        setPersistedTitle(data.title ?? title);
+        setSlug(data.slug ?? slug);
+        setPersistedSlug(data.slug ?? slug);
+        const savedExcerpt =
+          data.excerpt !== undefined && data.excerpt !== null ? String(data.excerpt) : excerpt;
+        setExcerpt(savedExcerpt);
+        setPersistedExcerpt(savedExcerpt);
+        setPersistedPublished(data.published ?? published);
+        setTags(savedTags);
+        setPersistedTags(savedTags);
+        const savedCatIds =
+          data.categories?.map((c: { id: string }) => c.id) ?? categoryIds;
+        const savedSubIds =
+          data.subcategories?.map((s: { id: string }) => s.id) ?? subcategoryIds;
+        setCategoryIds(savedCatIds);
+        setPersistedCategoryIds(savedCatIds);
+        setSubcategoryIds(savedSubIds);
+        setPersistedSubcategoryIds(savedSubIds);
+
         setPost((prev) =>
           prev
             ? {
                 ...prev,
+                title: data.title ?? title,
+                slug: data.slug ?? slug,
+                excerpt: data.excerpt ?? (excerpt.trim() || null),
                 content: data.content ?? contentToSave,
                 published: data.published ?? published,
+                tags: data.tags ?? prev.tags,
+                categories: data.categories ?? prev.categories,
+                subcategories: data.subcategories ?? prev.subcategories,
               }
             : prev
         );
@@ -159,7 +251,7 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
         setSaving(false);
       }
     },
-    [categoryIds, content, post?.excerpt, postId, published, slug, subcategoryIds, tags, title]
+    [categoryIds, content, excerpt, postId, published, slug, subcategoryIds, tags, title]
   );
 
   return {
@@ -170,13 +262,24 @@ export function usePostDocument(postId: string): UsePostDocumentResult {
     setContent,
     title,
     slug,
+    excerpt,
+    tags,
+    categoryIds,
+    subcategoryIds,
+    setTitle,
+    setSlug,
+    setExcerpt,
+    setTags,
+    setCategoryIds,
+    setSubcategoryIds,
+    handleTitleChange,
     published,
     setPublished,
     saving,
     saveMessage,
     persistedContent,
-    persistedPublished,
-    isDirty: content !== persistedContent || published !== persistedPublished,
+    isDirty: isMetadataDirty || content !== persistedContent,
+    isDirtyWithContent,
     reload: loadPost,
     save,
   };

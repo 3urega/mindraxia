@@ -5,17 +5,19 @@ import EditorStructureNav from './EditorStructureNav';
 import EditorWritingTools, { type InsertSnippetOptions } from './EditorWritingTools';
 import EditorReferencesPanel from './EditorReferencesPanel';
 import EditorEntitiesPanel from './EditorEntitiesPanel';
+import EditorPostSettingsPanel from './EditorPostSettingsPanel';
 import type { ReferenceType } from '@/lib/editor-reference-compose';
 import type { Section } from '@/lib/section-anchors';
 import type { DocumentBlock } from '@/lib/document-blocks';
 
-type PanelTab = 'structure' | 'tools' | 'references' | 'entities' | 'related';
+type PanelTab = 'structure' | 'tools' | 'references' | 'entities' | 'post' | 'related';
 
 const TABS: Array<{ id: PanelTab; label: string }> = [
   { id: 'structure', label: 'Estructura' },
   { id: 'tools', label: 'Herramientas' },
   { id: 'references', label: 'Referencias' },
   { id: 'entities', label: 'Entidades' },
+  { id: 'post', label: 'Post' },
   { id: 'related', label: 'Relacionados' },
 ];
 
@@ -30,6 +32,21 @@ interface EditorSidePanelProps {
   onOpenReferences?: () => void;
   onOpenImageUpload?: () => void;
   onCiteLocalAnchor?: (refType: ReferenceType, anchorId: string) => void;
+  postSettings?: {
+    title: string;
+    slug: string;
+    excerpt: string;
+    tags: string;
+    categoryIds: string[];
+    subcategoryIds: string[];
+    saving: boolean;
+    onTitleChange: (value: string) => void;
+    onSlugChange: (value: string) => void;
+    onExcerptChange: (value: string) => void;
+    onTagsChange: (value: string) => void;
+    onCategoryIdsChange: (ids: string[]) => void;
+    onSubcategoryIdsChange: (ids: string[]) => void;
+  };
   open: boolean;
   onClose?: () => void;
 }
@@ -45,6 +62,7 @@ export default function EditorSidePanel({
   onOpenReferences,
   onOpenImageUpload,
   onCiteLocalAnchor,
+  postSettings,
   open,
   onClose,
 }: EditorSidePanelProps) {
@@ -129,10 +147,28 @@ export default function EditorSidePanel({
             onOpenImageUpload={onOpenImageUpload}
           />
         )}
+        {tab === 'post' && postSettings && (
+          <EditorPostSettingsPanel
+            title={postSettings.title}
+            slug={postSettings.slug}
+            excerpt={postSettings.excerpt}
+            tags={postSettings.tags}
+            categoryIds={postSettings.categoryIds}
+            subcategoryIds={postSettings.subcategoryIds}
+            saving={postSettings.saving}
+            onTitleChange={postSettings.onTitleChange}
+            onSlugChange={postSettings.onSlugChange}
+            onExcerptChange={postSettings.onExcerptChange}
+            onTagsChange={postSettings.onTagsChange}
+            onCategoryIdsChange={postSettings.onCategoryIdsChange}
+            onSubcategoryIdsChange={postSettings.onSubcategoryIdsChange}
+          />
+        )}
         {tab !== 'structure' &&
           tab !== 'tools' &&
           tab !== 'references' &&
-          tab !== 'entities' && <PlaceholderTab tab={tab} />}
+          tab !== 'entities' &&
+          tab !== 'post' && <PlaceholderTab tab={tab} />}
       </div>
     </aside>
   );
@@ -144,6 +180,7 @@ function PlaceholderTab({ tab }: { tab: PanelTab }) {
     tools: 'Herramientas de escritura',
     references: 'Referencias cruzadas',
     entities: 'Entidades científicas',
+    post: 'Metadatos del post',
     related: 'Elementos relacionados',
   };
   return (
